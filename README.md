@@ -49,7 +49,7 @@ This prints the calldata for `cast send`: `enroll` goes to the verifier, `checkI
 
 <img src="docs/token-example.svg" width="160" align="right" alt="A chip die with some cores lit, labelled Apple M4 Pro">
 
-The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS printed under it. Shown is the token a Mac mini (Apple M4 Pro) claimed on the first deployment.
+The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS printed under it. Shown is the token a Mac mini (Apple M4 Pro) claimed on the first deployment. Blockscout shows the image ([that token](https://base-sepolia.blockscout.com/token/0x2bcC9fD3b0BC2F04712b7f1319A7cb9C28AEA844/instance/98776308518767570042137291427771821782614494274784552367436969965355185007381)); BaseScan's Base Sepolia site lists the name and attributes but shows no NFT images, in any metadata format.
 
 <br clear="right">
 
