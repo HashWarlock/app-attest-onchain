@@ -1,30 +1,66 @@
-# App Attest on chain: accept any signer's copy of one public build
+# App Attest on chain: a contract accepts any signer's copy of one public build
 
-An App Attest verifier, an open build registry (`CDRegistry`) and the tools to check a build, with a small example: a Mac app signs a GitHub handle with its App Attest key, and a contract on Base Sepolia accepts the signature only if Apple's evidence names a copy of one approved build. Anyone can sign such a copy under their own Apple team and register it without asking the deployer. The contracts come from dsmack at commit `3d5a11a` (`contracts/src/CDRegistry.sol`, `AppleAttestRegistryV1.sol`, and `app-attest/contracts/src` as `contracts/src/attest/`), with the CDRegistry changes described below (bundle-file templates and `revokeBuild`).
+A contract accepts an App Attest key only if Apple's evidence names a copy of one public, approved build, and it accepts that build whichever Apple developer team signed the copy. On macOS 27 and iOS 27 Apple's attestation can cover the CDHash, the CodeDirectory hash of the running app, and the build registry here (`CDRegistry`) says which CDHashes are copies of the approved build. The example is `CheckIn.app`: it signs a GitHub handle with its App Attest key, and the check-in contract (`MacCheckIn`) on Base Sepolia accepts the signature only from such a copy.
 
-Everything here runs on Base Sepolia (addresses below) and needs an Apple-silicon Mac on macOS 27 with Full Security. There are three ways in, in order of how much you check yourself.
+<img src="docs/how-it-works.svg" width="100%" alt="One public build is approved in the registry, any developer registers a re-signed copy, and a Mac running a copy checks in on Base Sepolia with a key that Apple attests together with the copy's CDHash.">
 
-## Run the notarized app
+## Running the app needs an Apple-silicon Mac on macOS 27 with Full Security
 
-Download [`release/CheckIn-macos-arm64.zip`](release/CheckIn-macos-arm64.zip), unzip it and open `CheckIn.app`. Type your GitHub handle and, if you want the token, an address, then click **Check in**. The app makes an App Attest key if it has none, signs the check-in (and the claim), copies the blob to the clipboard and opens a prefilled issue in this repository; submit it. A GitHub Action checks the blob, sends enroll, check-in and claim from a relayer key, comments the transactions and adds your Mac to the [check-in page](https://safehivemind.github.io/app-attest-onchain/). The app must be started from Finder or with `open`: started from a shell, App Attest reports itself unsupported.
+Rebuilding also needs Xcode 27.2 (Swift 6.4.2, macOS SDK 27.2) at `/Applications/Xcode.app`. Signing your own copy also needs a paid Apple developer account, [Foundry](https://getfoundry.sh) and a funded Base Sepolia account in its keystore (`me` below). `tools/blob.py` and the tests need `pip install cbor2 eth-abi eth-utils "eth-hash[pycryptodome]" cryptography pytest`.
 
-## Rebuild it and compare, without an Apple account
+## The notarized app checks in a Mac through a GitHub issue
 
-With Xcode 27.2 (Swift 6.4.2, macOS SDK 27.2), run `./compile.sh`, then `python3 compare.py build/CheckIn.app/Contents/MacOS/checkin release/CheckIn-macos-arm64.zip`. It compares what the registry compares that a build can control: the code pages, the code limit and page 0. The compile must write to that exact path, because the linker derives the binary's UUID from the output path. Two clean builds on the Mac mini were bit-identical and match the notarized release. Then run the notarized app as above.
+1. Download [`release/CheckIn-macos-arm64.zip`](release/CheckIn-macos-arm64.zip), unzip it and open `CheckIn.app` from Finder or with `open`. Started from a shell, App Attest reports itself unsupported.
+2. Type your GitHub handle and, if you want the token, an address. Click **Check in**. The app makes an App Attest key if it has none or its 3-day certificate is about to expire, and signs the check-in (and the claim).
+3. The app copies the blob to the clipboard and opens a prefilled issue in this repository. Submit it from the account whose handle you typed; the Action refuses any other author.
+4. A GitHub Action checks the blob, simulates and sends enroll, check-in and claim from a relayer key, comments the transactions and adds your Mac to the [check-in page](https://safehivemind.github.io/app-attest-onchain/).
 
-## Sign your own copy, with a paid Apple account
+On Base Sepolia on 14 Dec 2026, from a Mac mini (M4 Pro), `enroll` used 14,286,315 gas and `checkIn` 259,087 gas (issue #1).
+
+## A build from source matches the release without an Apple account
+
+```sh
+./compile.sh
+python3 compare.py build/CheckIn.app/Contents/MacOS/checkin release/CheckIn-macos-arm64.zip
+```
+
+`compare.py` compares what the registry compares that a build can control: the code pages, the code limit and page 0. The compile must write to that exact path, because the linker derives the binary's UUID from the output path. Two clean builds on the Mac mini were bit-identical and match the notarized release.
+
+## A copy signed under your own Apple team registers without the deployer
 
 Create an App ID with the App Attest capability and a provisioning profile for it, then re-sign the approved executable unchanged and register the copy:
 
 ```sh
 ./build.sh "Apple Development: You (XXXXXXXXXX)" you.provisionprofile TEAMID com.you.checkin release/approved-checkin
-cd contracts && CDS=0x7E033A054E02eB1393EBC83ADa9698d8232A38E1 COPY=../build/cd-args.json forge script script/Register.s.sol --rpc-url https://sepolia.base.org --account me --broadcast
-open ../build/CheckIn.app
+(cd contracts && CDS=0xBD3A3A51c17A9685C5c74756481147f7B92Cc901 COPY=../build/cd-args.json forge script script/Register.s.sol --rpc-url https://sepolia.base.org --account me --broadcast)
+open build/CheckIn.app
 ```
 
-`registerBuild` admits the copy because its code, entitlement keys, CodeDirectory flags and bundle files match the approved build; your team and bundle ID are recorded against its CDHash. Check in from your copy as above. To submit yourself instead of through the issue, `python3 tools/blob.py BLOB_FILE 0xb4fb420570c9ae811939c8953a785ed10beeca40453a89404f36e87a12b88d90` prints the enroll, checkIn and claim calldata for `cast send`.
+`build.sh` replaces `build/`. `registerBuild` admits the copy because its code, entitlement keys, CodeDirectory flags and bundle files match the approved build; your team and bundle ID are recorded against its CDHash. Check in from your copy as above. To submit yourself instead of through the issue:
 
-## What CDRegistry pins in a re-signed copy
+```sh
+open -n -W build/CheckIn.app --args --out "$PWD/blob.txt" HANDLE [ADDRESS]
+python3 tools/blob.py blob.txt 0xb4fb420570c9ae811939c8953a785ed10beeca40453a89404f36e87a12b88d90
+```
+
+This prints the calldata for `cast send`: `enroll` goes to the verifier, `checkIn` and `claim` to `MacCheckIn`.
+
+## A claim mints one non-transferable token per chip
+
+<img src="docs/token-example.svg" width="160" align="right" alt="A chip die with some cores lit, labelled Apple M4 Pro">
+
+The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS printed under it. Shown is the token a Mac mini (Apple M4 Pro) claimed on the first deployment.
+
+<br clear="right">
+
+## The app signs two kinds of message and nothing else
+
+- check-in: `sha256("app-attest-onchain/checkin/1" ‖ chainid ‖ contract ‖ handle ‖ chip ‖ chipId ‖ device)`, repeatable, emits `CheckIn`;
+- claim: `sha256("app-attest-onchain/claim/1" ‖ chainid ‖ contract ‖ to ‖ chip ‖ chipId ‖ device)`, one non-transferable token per device.
+
+`device = sha256("app-attest-onchain/device/1" ‖ contract ‖ ECID)`; the ECID never leaves the app. The verifier enforces the assertion counter, so each assertion is used once.
+
+## The build registry pins a copy's code, entitlements and bundle files, and leaves the signer free
 
 `setBuild` measures the approved build. `registerBuild` admits any copy with the same measurement and records its CDHash, its App ID hash (the App Attest RP ID), team and bundle ID. Pinned:
 
@@ -34,33 +70,30 @@ open ../build/CheckIn.app
 - Info.plist (slot -1) as `infoPrefix ‖ bundleId ‖ infoSuffix`, where the bundle ID must be `[A-Za-z0-9.-]+` and equal the bundle part of the application-identifier;
 - `_CodeSignature/CodeResources` (slot -3) as `resPrefix ‖ base64(sha256(embedded.provisionprofile)) ‖ resSuffix`.
 
-The two templates exist because neither file is the same across signers. Comparing the v1 attest-nft copies on the Mac mini, CodeResources differs between the Apple Development and Developer ID copies in one field, the `hash2` of `embedded.provisionprofile`, and an ad hoc re-sign with the same profile reproduces the Apple Development bytes exactly. So the file depends on the profile and the rules, not the signing identity, and with the profile hash left open the rest of it (the rules, and the absence of any other sealed file) can be pinned. Info.plist is written by `build.sh` in plutil's own serialization (sorted keys, tab-indented), so a re-signer who sets the bundle ID with `plutil -replace` and one who substitutes the text get the same bytes.
+The two templates exist because neither file is the same across signers. In the v1 copies, CodeResources differs between the Apple Development and Developer ID copies in one field, the `hash2` of `embedded.provisionprofile`, and an ad hoc re-sign with the same profile reproduces the Apple Development bytes exactly. With the profile hash left open, the rest of the file (the rules, and the absence of any other sealed file) is pinned. Info.plist is written by `build.sh` in plutil's own serialization (sorted keys, tab-indented), so a re-signer who sets the bundle ID with `plutil -replace` and one who substitutes the text get the same bytes.
 
 Free: the CD identifier and team ID, slot -5 (XML entitlements), the profile's contents, the CMS signature, and slot -2 (requirements). The designated requirement names the signer, so it differs between any two copies; the v1 copies show three values under one team and one bundle ID: Apple Development `4738569a…`, Developer ID before export `49aa7302…`, notarized `f6e01c96…`.
 
-## What the registry's owner can and cannot change
+## The registry's owner can revoke the build but cannot make the check-in contract accept other code
 
 `setBuild` approves a new build and makes it the current one; earlier approved builds stay approved. `revokeBuild` withdraws an approved build, for one later found unsafe: copies of it can no longer register, the verifier refuses to enroll their keys, and `MacCheckIn` refuses their check-ins and claims. The owner can approve the same build again with `setBuild`. `MacCheckIn` has no owner and pins one build ID at deployment, so the owner can stop it from accepting anything, but cannot make it accept code other than that build.
 
-## Messages
+## Trust rests on Apple and the registry's owner, and on no signer's team
 
-The app signs two kinds of message, and nothing else:
+- Apple: its App Attestation CA 1, endorsed in `AppleEndorsements`, and macOS.
+- The registry's owner, to approve and revoke builds as above.
+- Signers' teams are trusted for nothing: any team's copy of the approved code counts.
 
-- check-in: `sha256("app-attest-onchain/checkin/1" ‖ chainid ‖ contract ‖ handle ‖ chip ‖ chipId ‖ device)`, repeatable, emits `CheckIn`;
-- claim: `sha256("app-attest-onchain/claim/1" ‖ chainid ‖ contract ‖ to ‖ chip ‖ chipId ‖ device)`, one non-transferable token per device.
+## The repository holds the app, the contracts and the checking tools
 
-`device = sha256(domain ‖ contract ‖ ECID)`; the ECID never leaves the app. The verifier enforces the assertion counter, so each assertion is used once.
-
-## Files
-
-- `contracts/` Foundry project: `CDRegistry`, the verifier, `MacCheckIn`, `script/Deploy.s.sol`. Tests use the real v1 copies and a real v1 key from the mini.
+- `App.swift` is the app. `compile.sh` compiles it to `build/CheckIn.app/Contents/MacOS/checkin`, `build.sh` signs, and `notarize.sh` has Apple notarize a Developer ID copy.
+- `compare.py MINE RELEASE_ZIP` applies the registry's rule in Python: an unsigned or ad hoc build is compared on its code, and a signed copy with a profile on every field.
+- `contracts/` is a Foundry project: `CDRegistry`, the verifier (`AppleAttestAnyBuildV1`), `MacCheckIn`, `script/Deploy.s.sol` and `script/Register.s.sol`. Tests use the real v1 copies and a real v1 key from the mini. The contracts come from dsmack at commit `3d5a11a` (`contracts/src/CDRegistry.sol`, `AppleAttestRegistryV1.sol`, and `app-attest/contracts/src` as `contracts/src/attest/`), with two CDRegistry changes: the bundle-file templates and `revokeBuild`.
 - `tools/cd_args.py APP` prints `setBuild`/`registerBuild` arguments for a signed .app; `tools/blob.py` turns the app's blob into calls; `tools/issueops.py` is what the Action runs.
-- `compile.sh` compiles `App.swift` to `build/CheckIn.app/Contents/MacOS/checkin` with no Apple account; the output path is fixed because ld derives the binary's UUID from it. `build.sh` signs.
-- `compare.py MINE RELEASE_ZIP` applies the registry's rule in Python. It needs no Apple account: an unsigned or ad hoc build is compared on its code, and a signed copy with a profile on every field.
-- `.github/` issue form and workflow: simulate, then send enroll (for a new key), check-in and the optional claim from a relayer key; comment, close, and rebuild the check-in page from chain state.
-- `./test.sh` runs the forge tests, the IssueOps tests on anvil, and compare.py on the v1 copies.
+- `.github/` holds the issue form and the workflow, which also rebuilds the check-in page from chain state.
+- `./test.sh` runs the forge tests, the IssueOps tests on anvil, and `compare.py` on `release/approved-checkin` against the notarized release.
 
-## Base Sepolia deployment, 2026-12-14
+## The contracts were deployed on Base Sepolia on 2026-12-14
 
 Approved build: the Apple Development copy of `release/approved-checkin`, CDHash `0x42d0468685549363bc348e9fe7a2ca25de62483065f8a270ce90001b55a95ff8`, build id `0xeab70f88999af389dc82713f2d42e36434f83480ee3e90dd126ccf31dd706912`. The notarized Developer ID copy in `release/` (CDHash `0x14d0a217ceabd8a63c7ebc47b95b5dd12d750f057d2f77c37b897d2130ba9936`, ticket stapled) is registered as a copy of it. Both were built on a Mac mini (M4 Pro) with Xcode 27.2, and a clean `./compile.sh` in another directory matches the release under `compare.py`.
 

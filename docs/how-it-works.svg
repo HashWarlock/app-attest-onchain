@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">A contract accepts any Apple team’s copy of one approved build</title>
+  <desc id="desc">Public App.swift produces an approved build measured by setBuild into CDRegistry. Anyone can register an unchanged re-signed copy: different Apple teams, distinct CDHashes, one build. On a Mac, an App Attest key in the Secure Enclave signs a check-in. Apple attests the key and CDHash. A GitHub issue and Action relayer carry the evidence to Base Sepolia. The verifier checks Apple’s chain and build approval; ownerless MacCheckIn accepts only its pinned, still-approved build. Apple is trusted; signer teams are not. The registry owner can approve or revoke but cannot substitute code for the pinned build.</desc>
+  <rect width="1200" height="1000" fill="white" />
+  <text x="40" y="52" font-size="28" font-weight="650" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940">A contract accepts any Apple team’s copy of one approved build</text>
+  <text x="40" y="103" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="24" font-weight="650">Public source</text>
+  <text x="365" y="103" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="24" font-weight="650">Re-signed copies</text>
+  <text x="835" y="103" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="24" font-weight="650">Base Sepolia</text>
+  <rect x="40" y="130" width="240" height="80" rx="12" stroke="#9aaab0" stroke-width="1.5" fill="#f3f6f7" />
+  <text x="160" y="164" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20">App.swift</text>
+  <text x="160" y="191" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Public source</text>
+  <path d="M160 210 V265" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <text x="176" y="243" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">compile.sh</text>
+  <rect x="40" y="265" width="240" height="85" rx="12" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="160" y="301" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="20" font-weight="600">Approved build</text>
+  <text x="160" y="329" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Reproducible code</text>
+  <path d="M280 305 H320 V173 H365 M320 253 H365 M320 305 V333 H365" fill="none" stroke="#50978a" stroke-width="1.8" stroke-linejoin="round" />
+  <rect x="365" y="135" width="290" height="67" rx="10" stroke="#9aaab0" stroke-width="1.5" fill="#f3f6f7" />
+  <text x="383" y="161" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Apple team A</text>
+  <text x="383" y="187" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">CDHash A</text>
+  <rect x="515" y="152" width="124" height="33" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="577" y="175" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="18" font-weight="600">Same code</text>
+  <rect x="365" y="215" width="290" height="67" rx="10" stroke="#9aaab0" stroke-width="1.5" fill="#f3f6f7" />
+  <text x="383" y="241" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Apple team B</text>
+  <text x="383" y="267" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">CDHash B</text>
+  <rect x="515" y="232" width="124" height="33" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="577" y="255" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="18" font-weight="600">Same code</text>
+  <rect x="365" y="295" width="290" height="67" rx="10" stroke="#9aaab0" stroke-width="1.5" fill="#f3f6f7" />
+  <text x="383" y="321" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Apple team C</text>
+  <text x="383" y="347" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">CDHash C</text>
+  <rect x="515" y="312" width="124" height="33" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="577" y="335" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="18" font-weight="600">Same code</text>
+  <text x="365" y="392" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Signer teams: untrusted</text>
+  <path d="M655 169 H682 V249 H820 M655 249 H682 M655 329 H682 V249" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <text x="696" y="208" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">registerBuild</text>
+  <text x="696" y="231" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Anyone</text>
+  <path d="M160 350 V434 H794 V373 H820" fill="none" stroke="#50978a" stroke-width="1.8" stroke-linejoin="round" />
+  <text x="180" y="424" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="20" font-weight="600">setBuild</text>
+  <text x="290" y="424" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Approved measurement</text>
+  <rect x="820" y="130" width="340" height="280" rx="12" stroke="#9aaab0" stroke-width="1.5" fill="#f3f6f7" />
+  <text x="844" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="24" font-weight="650">CDRegistry</text>
+  <text x="844" y="196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Matching measurements only</text>
+  <rect x="842" y="217" width="296" height="125" rx="8" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="862" y="248" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20">CDHash A →</text>
+  <text x="1010" y="248" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="20" font-weight="600">build</text>
+  <text x="862" y="280" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20">CDHash B →</text>
+  <text x="1010" y="280" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="20" font-weight="600">build</text>
+  <text x="862" y="312" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20">CDHash C →</text>
+  <text x="1010" y="312" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="20" font-weight="600">build</text>
+  <text x="844" y="371" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Team + bundle ID</text>
+  <text x="844" y="395" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">App ID hash</text>
+  <text x="820" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Registry owner · limited trust</text>
+  <text x="820" y="467" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Approve / revoke only</text>
+  <text x="820" y="492" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="18" fill="#596b73">No code substitution</text>
+  <rect x="40" y="490" width="290" height="85" rx="12" fill="#f3eefa" stroke="#a79abc" stroke-width="1.5" />
+  <text x="60" y="522" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20">Apple · trusted</text>
+  <text x="60" y="550" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Attestation CA + macOS</text>
+  <path d="M185 575 V623" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <text x="202" y="592" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="18" fill="#596b73">Apple attestation</text>
+  <text x="202" y="615" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Key + CDHash</text>
+  <rect x="40" y="623" width="290" height="237" rx="15" stroke="#9aaab0" stroke-width="1.5" fill="#f3f6f7" />
+  <text x="60" y="658" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="24" font-weight="650">Mac</text>
+  <text x="60" y="685" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Apple silicon · macOS 27</text>
+  <text x="60" y="709" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Full Security</text>
+  <rect x="60" y="725" width="250" height="45" rx="8" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="185" y="754" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="20" font-weight="600">CheckIn.app · same build</text>
+  <rect x="60" y="785" width="250" height="55" rx="8" fill="#eeeafa" stroke="#a79abc" stroke-width="1.5" />
+  <text x="185" y="808" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Secure Enclave</text>
+  <text x="185" y="830" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">App Attest key</text>
+  <text x="370" y="556" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="24" font-weight="650">Signed check-in</text>
+  <text x="370" y="585" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">GitHub handle + chip</text>
+  <text x="370" y="612" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Apple attestation included</text>
+  <path d="M330 748 H350 V680 H380" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <rect x="380" y="640" width="180" height="80" rx="12" stroke="#9aaab0" stroke-width="1.5" fill="#f3f6f7" />
+  <text x="470" y="674" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20">GitHub issue</text>
+  <text x="470" y="702" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Prefilled blob</text>
+  <path d="M560 680 H610" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <rect x="610" y="640" width="175" height="80" rx="12" stroke="#9aaab0" stroke-width="1.5" fill="#f3f6f7" />
+  <text x="697" y="674" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20">GitHub Action</text>
+  <text x="697" y="702" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Relayer</text>
+  <path d="M785 680 H835" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <text x="610" y="753" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">enroll + checkIn</text>
+  <path d="M812 674 L820 680 L812 686" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <rect x="820" y="515" width="340" height="445" rx="14" fill="#fafbfd" stroke="#a9b4c4" stroke-width="1.5" />
+  <text x="842" y="550" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="24" font-weight="650">Check-in contracts</text>
+  <path d="M1160 385 H1180 V495 H1120 V515" fill="none" stroke="#50978a" stroke-width="1.8" stroke-linejoin="round" />
+  <rect x="835" y="575" width="310" height="157" rx="10" stroke="#9aaab0" stroke-width="1.5" fill="#f3f6f7" />
+  <text x="855" y="607" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20">Verifier</text>
+  <text x="855" y="634" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">AppleAttestAnyBuildV1</text>
+  <text x="855" y="673" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Apple chain + signature</text>
+  <text x="855" y="706" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="18" font-weight="600">CDHash → approved build</text>
+  <path d="M990 732 V775" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <rect x="835" y="775" width="310" height="165" rx="10" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="855" y="810" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20">MacCheckIn</text>
+  <text x="855" y="838" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">No owner · pinned build</text>
+  <text x="855" y="871" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="18" font-weight="600">CDHash → pinned build</text>
+  <text x="855" y="899" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="18" font-weight="600">Still approved only</text>
+  <text x="855" y="926" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Accept → emit CheckIn</text>
+  <polyline points="357,168 365,173 357,178" fill="none" stroke="#50978a" stroke-width="1.7" />
+  <polyline points="357,248 365,253 357,258" fill="none" stroke="#50978a" stroke-width="1.7" />
+  <polyline points="357,328 365,333 357,338" fill="none" stroke="#50978a" stroke-width="1.7" />
+  <polyline points="812,244 820,249 812,254" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <polyline points="812,368 820,373 812,378" fill="none" stroke="#50978a" stroke-width="1.7" />
+  <polyline points="155,257 160,265 165,257" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <polyline points="180,615 185,623 190,615" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <polyline points="372,675 380,680 372,685" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <polyline points="602,675 610,680 602,685" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <polyline points="985,767 990,775 995,767" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <polyline points="1115,507 1120,515 1125,507" fill="none" stroke="#50978a" stroke-width="1.7" />
+</svg>
