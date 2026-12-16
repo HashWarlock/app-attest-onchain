@@ -55,29 +55,13 @@ The first check-in that names an address mints the token to it; later ones for t
 
 <br clear="right">
 
-## The build registry pins a copy's code, entitlements and bundle files, and leaves the signer free
+## The registry admits any signer's copy of the approved code, and the docs say exactly what it pins
 
-`setBuild` measures the approved build. `registerBuild` admits any copy with the same measurement and records its CDHash, its App ID hash (the App Attest RP ID), team and bundle ID. Pinned:
+`setBuild` measures the approved build and `registerBuild` admits any copy with the same code pages, masked page zero, execution-relevant CodeDirectory header and entitlements, and with Info.plist and the resource seal equal to the approved ones except for the signer's bundle ID and profile hash. `MacCheckIn` has no owner and pins one build ID; the registry's owner can revoke that build, which switches the check-in off, but cannot make it accept other code. Apple is trusted for the attestation; signers' teams are trusted for nothing.
 
-- code pages, the code limit, and page 0 with the three signature-size fields masked;
-- the CodeDirectory header fields that change execution (version, flags, hash and page parameters, exec segment, runtime version);
-- the DER entitlements, key for key, except the values of application-identifier, team-identifier and keychain-access-groups;
-- Info.plist (slot -1) as `infoPrefix ‖ bundleId ‖ infoSuffix`, where the bundle ID must be `[A-Za-z0-9.-]+` and equal the bundle part of the application-identifier;
-- `_CodeSignature/CodeResources` (slot -3) as `resPrefix ‖ base64(sha256(embedded.provisionprofile)) ‖ resSuffix`.
-
-The two templates exist because neither file is the same across signers. In the v1 copies, CodeResources differs between the Apple Development and Developer ID copies in one field, the `hash2` of `embedded.provisionprofile`, and an ad hoc re-sign with the same profile reproduces the Apple Development bytes exactly. With the profile hash left open, the rest of the file (the rules, and the absence of any other sealed file) is pinned. Info.plist is written by `build.sh` in plutil's own serialization (sorted keys, tab-indented), so a re-signer who sets the bundle ID with `plutil -replace` and one who substitutes the text get the same bytes.
-
-Free: the CD identifier and team ID, slot -5 (XML entitlements), the profile's contents, the CMS signature, and slot -2 (requirements). The designated requirement names the signer, so it differs between any two copies; the v1 copies show three values under one team and one bundle ID: Apple Development `4738569a…`, Developer ID before export `49aa7302…`, notarized `f6e01c96…`.
-
-## The registry's owner can revoke the build but cannot make the check-in contract accept other code
-
-`setBuild` approves a new build and makes it the current one; earlier approved builds stay approved. `revokeBuild` withdraws an approved build, for one later found unsafe: copies of it can no longer register, the verifier refuses to enroll their keys, and `MacCheckIn` refuses their check-ins. The owner can approve the same build again with `setBuild`. `MacCheckIn` has no owner and pins one build ID at deployment, so the owner can stop it from accepting anything, but cannot make it accept code other than that build.
-
-## Trust rests on Apple and the registry's owner, and on no signer's team
-
-- Apple: its App Attestation CA 1, endorsed in `AppleEndorsements`, and macOS.
-- The registry's owner, to approve and revoke builds as above.
-- Signers' teams are trusted for nothing: any team's copy of the approved code counts.
+- [docs/build-rule.md](docs/build-rule.md): the fields the registry pins and leaves free, and the evidence that re-signing changes only the free ones.
+- [docs/threat-model.md](docs/threat-model.md): what Apple, the registry's owner, the relay, a re-signer and whoever holds the Mac can each do to a check-in.
+- [docs/erc733.md](docs/erc733.md): this repository as an [ERC-733](https://draft.erc733.org) attestation-layer instance for Apple App Attest, with the Stage 1 requirements one at a time.
 
 ## The repository holds the app, the contracts and the checking tools
 
