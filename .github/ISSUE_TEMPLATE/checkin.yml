@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Run the check-in app, optionally type graffiti and an address for your Mac's token, click **Check in**, and paste here. The blob holds your App Attest key's certificate and authenticator data, one assertion, your graffiti and address, your chip's name and chip-id, and a hash of its ECID scoped to the contract. It does not hold the ECID.
+        Run the check-in app, optionally type graffiti and an address for your Mac's token, click **Check in**, and paste here. The blob holds your App Attest key's certificate and authenticator data, one assertion, your graffiti and address, your chip's name and chip-id, and a hash of its ECID scoped to the contract. It does not hold the ECID, but the hash can be searched back to it, so treat it as public.
   - type: textarea
     id: blob
     attributes:
