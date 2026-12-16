@@ -68,7 +68,7 @@
   <text x="185" y="808" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="18">Secure Enclave</text>
   <text x="185" y="830" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">App Attest key</text>
   <text x="370" y="556" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="24" font-weight="650">Signed check-in</text>
-  <text x="370" y="585" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">GitHub handle + chip</text>
+  <text x="370" y="585" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">graffiti + chip (+ address)</text>
   <text x="370" y="612" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="18">Apple attestation included</text>
   <path d="M330 748 H350 V680 H380" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
   <rect x="380" y="640" width="180" height="80" rx="12" stroke="#9aaab0" stroke-width="1.5" fill="#f3f6f7" />

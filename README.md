@@ -1,6 +1,6 @@
 # App Attest on chain: a contract accepts any signer's copy of one public build
 
-A contract accepts an App Attest key only if Apple's evidence names a copy of one public, approved build, and it accepts that build whichever Apple developer team signed the copy. On macOS 27 and iOS 27 Apple's attestation can cover the CDHash, the CodeDirectory hash of the running app, and the build registry here (`CDRegistry`) says which CDHashes are copies of the approved build. The example is `CheckIn.app`: it signs a GitHub handle with its App Attest key, and the check-in contract (`MacCheckIn`) on Base Sepolia accepts the signature only from such a copy.
+A contract accepts an App Attest key only if Apple's evidence names a copy of one public, approved build, and it accepts that build whichever Apple developer team signed the copy. On macOS 27 and iOS 27 Apple's attestation can cover the CDHash, the CodeDirectory hash of the running app, and the build registry here (`CDRegistry`) says which CDHashes are copies of the approved build. The example is `CheckIn.app`: it signs a check-in for the Mac it runs on with its App Attest key, and the check-in contract (`MacCheckIn`) on Base Sepolia accepts the signature only from such a copy.
 
 <img src="docs/how-it-works.svg" width="100%" alt="One public build is approved in the registry, any developer registers a re-signed copy, and a Mac running a copy checks in on Base Sepolia with a key that Apple attests together with the copy's CDHash.">
 
@@ -11,11 +11,11 @@ Rebuilding also needs Xcode 27.2 (Swift 6.4.2, macOS SDK 27.2) at `/Applications
 ## The notarized app checks in a Mac through a GitHub issue
 
 1. Download [`release/CheckIn-macos-arm64.zip`](release/CheckIn-macos-arm64.zip), unzip it and open `CheckIn.app` from Finder or with `open`. Started from a shell, App Attest reports itself unsupported.
-2. Type your GitHub handle and, if you want the token, an address. Click **Check in**. The app makes an App Attest key if it has none or its 3-day certificate is about to expire, and signs the check-in (and the claim).
-3. The app copies the blob to the clipboard and opens a prefilled issue in this repository. Submit it from the account whose handle you typed; the Action refuses any other author.
-4. A GitHub Action checks the blob, simulates and sends enroll, check-in and claim from a relayer key, comments the transactions and adds your Mac to the [check-in page](https://safehivemind.github.io/app-attest-onchain/).
+2. Optionally type graffiti (up to 64 bytes) and an address for your Mac's token, and click **Check in**. The app reads the chip's name, its chip-id and a hash of its unique chip ID (ECID) from macOS, and signs them with your graffiti and address. It makes an App Attest key only if it has none that the verifier has enrolled.
+3. The app copies the blob to the clipboard and opens a prefilled issue in this repository. Submit it from any GitHub account.
+4. A GitHub Action checks the blob, simulates and sends `enroll` (for a new key) and `checkIn` from a relayer key, comments the transactions and adds your Mac to the [check-in page](https://safehivemind.github.io/app-attest-onchain/).
 
-On Base Sepolia on 14 Dec 2026, from a Mac mini (M4 Pro), `enroll` used 14,286,315 gas and `checkIn` 259,087 gas (issue #1).
+You need no wallet to check in. If you leave the address empty, the check-in only records your Mac and graffiti; check in again later with an address to claim the token.
 
 ## A build from source matches the release without an Apple account
 
@@ -39,17 +39,17 @@ open build/CheckIn.app
 `build.sh` replaces `build/`. `registerBuild` admits the copy because its code, entitlement keys, CodeDirectory flags and bundle files match the approved build; your team and bundle ID are recorded against its CDHash. Check in from your copy as above. To submit yourself instead of through the issue:
 
 ```sh
-open -n -W build/CheckIn.app --args --out "$PWD/blob.txt" HANDLE [ADDRESS]
+open -n -W build/CheckIn.app --args --out "$PWD/blob.txt" [GRAFFITI [ADDRESS]]
 python3 tools/blob.py blob.txt 0xb4fb420570c9ae811939c8953a785ed10beeca40453a89404f36e87a12b88d90
 ```
 
-This prints the calldata for `cast send`: `enroll` goes to the verifier, `checkIn` and `claim` to `MacCheckIn`.
+This prints the calldata for `cast send`: `enroll` goes to the verifier and `checkIn` to `MacCheckIn`.
 
-## A claim mints one non-transferable token per chip
+## A check-in with an address mints one non-transferable token per chip
 
 <img src="docs/token-example.svg" width="160" align="right" alt="A chip die with some cores lit, labelled Apple M4 Pro">
 
-The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS printed under it. Shown is the token a Mac mini (Apple M4 Pro) claimed on the first deployment. Blockscout shows the image ([that token](https://base-sepolia.blockscout.com/token/0x2bcC9fD3b0BC2F04712b7f1319A7cb9C28AEA844/instance/98776308518767570042137291427771821782614494274784552367436969965355185007381)); BaseScan's Base Sepolia site lists the name and attributes but shows no NFT images, in any metadata format.
+The first check-in that names an address mints the token to it; later ones for the same chip mint nothing. The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS and the graffiti of the minting check-in printed under it. The image keeps only letters, digits, spaces and plain punctuation; the event and the check-in page carry the graffiti as signed. Blockscout shows the image; BaseScan's Base Sepolia site lists the name and attributes but shows no NFT images, in any metadata format.
 
 <br clear="right">
 
@@ -69,7 +69,7 @@ Free: the CD identifier and team ID, slot -5 (XML entitlements), the profile's c
 
 ## The registry's owner can revoke the build but cannot make the check-in contract accept other code
 
-`setBuild` approves a new build and makes it the current one; earlier approved builds stay approved. `revokeBuild` withdraws an approved build, for one later found unsafe: copies of it can no longer register, the verifier refuses to enroll their keys, and `MacCheckIn` refuses their check-ins and claims. The owner can approve the same build again with `setBuild`. `MacCheckIn` has no owner and pins one build ID at deployment, so the owner can stop it from accepting anything, but cannot make it accept code other than that build.
+`setBuild` approves a new build and makes it the current one; earlier approved builds stay approved. `revokeBuild` withdraws an approved build, for one later found unsafe: copies of it can no longer register, the verifier refuses to enroll their keys, and `MacCheckIn` refuses their check-ins. The owner can approve the same build again with `setBuild`. `MacCheckIn` has no owner and pins one build ID at deployment, so the owner can stop it from accepting anything, but cannot make it accept code other than that build.
 
 ## Trust rests on Apple and the registry's owner, and on no signer's team
 
@@ -86,19 +86,19 @@ Free: the CD identifier and team ID, slot -5 (XML entitlements), the profile's c
 - `.github/` holds the issue form and the workflow, which also rebuilds the check-in page from chain state.
 - `./test.sh` runs the forge tests, the IssueOps tests on anvil, and `compare.py` on `release/approved-checkin` against the notarized release.
 
-## The contracts were deployed on Base Sepolia on 2026-12-14
+## The contracts were deployed on Base Sepolia on 2026-12-16
 
-Approved build: the Apple Development copy of `release/approved-checkin`, CDHash `0x42d0468685549363bc348e9fe7a2ca25de62483065f8a270ce90001b55a95ff8`, build id `0xeab70f88999af389dc82713f2d42e36434f83480ee3e90dd126ccf31dd706912`. The notarized Developer ID copy in `release/` (CDHash `0x14d0a217ceabd8a63c7ebc47b95b5dd12d750f057d2f77c37b897d2130ba9936`, ticket stapled) is registered as a copy of it. Both were built on a Mac mini (M4 Pro) with Xcode 27.2, and a clean `./compile.sh` in another directory matches the release under `compare.py`.
+Approved build: the Apple Development copy of `release/approved-checkin`, CDHash `0x0003cec8fd1226217995fe649e6858f29d6b0ad286663e27f2a2b5d8205d9a2e`, build id `0x3d335d81c85bb3f0f657f7388326af9ad46bc8f321cafaf277b30045f616bd39`. The notarized Developer ID copy in `release/` (CDHash `0x6ca9a2b1489cb4ec22dcef7c91c08157578c383111abfae637a5872e7cc8e501`, ticket stapled) is registered as a copy of it. Both were built on a Mac mini (M4 Pro) with Xcode 27.2, and a clean `./compile.sh` in another directory matches the release under `compare.py`.
 
 | Contract or step | Address | Tx |
 |---|---|---|
 | CDRegistry | `0xBD3A3A51c17A9685C5c74756481147f7B92Cc901` | `0xc8ea5397484d2467967c8b084d0cb77d49630d334124f9c9eedb03e8348b89e6` |
-| `setBuild` (approved build) | | `0x4654060aec5ffc25790baba3cce857e0a65961b05f76021e2e56b48524ec8b1c` |
-| `registerBuild` (approved copy) | | `0xa05171e5d59ac379e4320e2af59ea34d1c510c3b03efc65dcb4d61f305e56d57` |
-| `registerBuild` (notarized copy) | | `0xc02507ee2717ec9ea99a472e90eaa759bdec9c24ac719de9978fe007c916fb87` |
-| AppleAttestAnyBuildV1 (`registry` = MacCheckIn) | `0x05139f4Bb2e24Ea4f98B9C7BaC032D9aEa1Af784` | `0x9c39312ad337f0efe59422d78dbe1d5d2c09a12fe1f6e0cc9305d52378bb0405` |
-| MacCheckIn | `0x66e93cA017D15502127070A35d895FA97FC17A72` | `0xfa6557328e44740c5708cd8c9f39e1207460611ff63265f4f462c4146c54af6b` |
+| `setBuild` (approved build) | | `0x38381238f54f9f316a97cf80da234d8861c8639386adf2f1b63e64283ba34020` |
+| `registerBuild` (approved copy) | | `0x77b9a3d512d5df30eca84dd187d8850c6a64e461bcda7e3cf31489ad79402f75` |
+| `registerBuild` (notarized copy) | | `0xfae752caf00165998561a6628ddb2594543aa28ee24bea2c688e1aca85f6fd57` |
+| AppleAttestAnyBuildV1 (`registry` = MacCheckIn) | `0x6fC391830447bDFE7003620B354a5300b80f52b0` | `0x873ba653b7b62e1f2039e7331b0c0da67adc310e3ffb1725a9a383ca80ca0b61` |
+| MacCheckIn | `0x81721697CA5a2084Fb2c1861f7b95CE251c7acA3` | `0x048143cfe23b9aff4b75fb3402bfeb60ec78196ba69ab7126409cb2db973ffe7` |
 
 The verifier uses the existing AppleEndorsements `0xb3263f9B42F42d0F8cCABB7014b2EE189580dd81` and its endorsement of Apple's App Attestation CA 1 (`0xb4fb4205…8d90`). The Action's relayer is `0xD7dC459Efa83D24900f21cB1d69FD743Ba71eC4e`.
 
-Earlier deployments, no longer used: a build that read its deployment file from safehivemind/no-oem-experiments, approved in the same CDRegistry (build id `0x5a74d63a…1b12`, MacCheckIn `0x4Fd29e3d07A1A21F41602d333BD347A85A05687A`); and the first version without `revokeBuild`, under the name Guestbook (CDRegistry `0x7E033A054E02eB1393EBC83ADa9698d8232A38E1`, Guestbook `0x2bcC9fD3b0BC2F04712b7f1319A7cb9C28AEA844`).
+Earlier deployments, no longer used: the build that signed a GitHub handle, with a separate claim message (build id `0xeab70f88…6912`, MacCheckIn `0x66e93cA017D15502127070A35d895FA97FC17A72`); a build that read its deployment file from safehivemind/no-oem-experiments, approved in the same CDRegistry (build id `0x5a74d63a…1b12`, MacCheckIn `0x4Fd29e3d07A1A21F41602d333BD347A85A05687A`); and the first version without `revokeBuild`, under the name Guestbook (CDRegistry `0x7E033A054E02eB1393EBC83ADa9698d8232A38E1`, Guestbook `0x2bcC9fD3b0BC2F04712b7f1319A7cb9C28AEA844`).

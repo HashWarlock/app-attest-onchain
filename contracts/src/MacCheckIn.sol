@@ -13,75 +13,59 @@ interface IAttestVerifier {
     function cds() external view returns (ICDRegistry);
 }
 
-/// A check-in list of Apple chips, with an optional non-transferable token per chip. The approved app reads the
-/// chip's model, its chip-id and its ECID (unique-chip-id) from macOS and signs one of two messages with its
-/// App Attest key, sending only device = sha256(DEVICE_DOMAIN || this || ECID):
-/// - checkIn: a GitHub handle, repeatable, emits CheckIn and mints nothing;
-/// - claim: a recipient address, one token per device.
-/// The verifier checks Apple's signature and the assertion counter (so a proof is used once); this contract
-/// requires the signing copy's CDHash to be registered under `build`, whoever signed that copy, and `build` not
-/// to have been revoked by the registry's owner. Deploy the
-/// verifier (AppleAttestAnyBuildV1) with registry = this contract's address.
+/// A check-in list of Apple chips, each with at most one non-transferable token. The approved app reads the chip's
+/// model, its chip-id and its ECID (unique-chip-id) from macOS and signs one message with its App Attest key, sending
+/// only device = sha256(DEVICE_DOMAIN || this || ECID): optional graffiti (up to 64 bytes) and an optional address.
+/// Every check-in emits CheckIn; the first one that names an address mints that device's token to it, with its
+/// graffiti. The verifier checks Apple's signature and the assertion counter (so a proof is used once); this contract
+/// requires the signing copy's CDHash to be registered under `build`, whoever signed that copy, and `build` not to
+/// have been revoked by the registry's owner. Deploy the verifier (AppleAttestAnyBuildV1) with registry = this
+/// contract's address.
 contract MacCheckIn {
-    bytes constant CHECKIN = "app-attest-onchain/checkin/1";
-    bytes constant CLAIM = "app-attest-onchain/claim/1";
+    bytes constant CHECKIN = "app-attest-onchain/checkin/2";
     string public constant name = "Attested Mac";
     string public constant symbol = "AMAC";
     IAttestVerifier public immutable attest;
     ICDRegistry public immutable cds;
     bytes32 public immutable build;
     struct Info { bytes32 chip; uint32 chipId; bytes32 device; bytes32 cdhash; }
-    mapping(uint256 => address) owners;
+    mapping(uint256 => address) public owners;
     mapping(uint256 => Info) public info;
+    mapping(uint256 => string) public graffitiOf;
     mapping(address => uint256) public balanceOf;
     /// The block of every check-in, so a page can fetch the CheckIn logs without a wide eth_getLogs range
     /// (the public Base Sepolia RPC allows 200 blocks).
     uint256[] public checkInBlocks;
     event Transfer(address indexed from, address indexed to, uint256 indexed tokenId);
-    event CheckIn(string handle, bytes32 indexed device, bytes32 chip, uint32 chipId, bytes32 cdhash);
+    event CheckIn(bytes32 indexed device, address to, bytes32 chip, uint32 chipId, bytes32 cdhash, string graffiti);
 
     constructor(IAttestVerifier attest_, bytes32 build_) {
         (attest, cds, build) = (attest_, attest_.cds(), build_);
     }
 
-    function checkinContext(string calldata handle, bytes32 chip, uint32 chipId, bytes32 device) public view returns (bytes32) {
-        return sha256(abi.encodePacked(CHECKIN, block.chainid, address(this), handle, chip, chipId, device));
+    function checkinContext(address to, bytes32 chip, uint32 chipId, bytes32 device, string calldata graffiti) public view returns (bytes32) {
+        return sha256(abi.encodePacked(CHECKIN, block.chainid, address(this), to, chip, chipId, device, graffiti));
     }
 
-    function claimContext(address to, bytes32 chip, uint32 chipId, bytes32 device) public view returns (bytes32) {
-        return sha256(abi.encodePacked(CLAIM, block.chainid, address(this), to, chip, chipId, device));
-    }
-
-    function verify(bytes32 context, bytes calldata proof) internal returns (bytes32 cdhash) {
-        (, cdhash,,,) = attest.assertionEvidence(attest.verify(context, proof));
+    /// Token id = device, so one chip holds one token however many App Attest keys it makes. A check-in naming an
+    /// address for a device that already has a token mints nothing.
+    function checkIn(address to, bytes32 chip, uint32 chipId, bytes32 device, string calldata graffiti, bytes calldata proof) external {
+        require(bytes(graffiti).length <= 64, "graffiti");
+        (, bytes32 cdhash,,,) = attest.assertionEvidence(attest.verify(checkinContext(to, chip, chipId, device, graffiti), proof));
         require(cds.buildOf(cdhash) == build && cds.approved(build), "build");
-    }
-
-    /// GitHub's handle rule: 1-39 of [A-Za-z0-9-], so the check-in page can print it as is.
-    function checkIn(string calldata handle, bytes32 chip, uint32 chipId, bytes32 device, bytes calldata proof) external {
-        bytes memory h = bytes(handle);
-        require(h.length > 0 && h.length <= 39, "handle");
-        for (uint256 i; i < h.length; i++) {
-            bytes1 c = h[i];
-            require((c >= "A" && c <= "Z") || (c >= "a" && c <= "z") || (c >= "0" && c <= "9") || c == "-", "handle");
-        }
-        emit CheckIn(handle, device, chip, chipId, verify(checkinContext(handle, chip, chipId, device), proof));
+        emit CheckIn(device, to, chip, chipId, cdhash, graffiti);
         checkInBlocks.push(block.number);
+        uint256 id = uint256(device);
+        if (to == address(0) || owners[id] != address(0)) return;
+        owners[id] = to;
+        info[id] = Info(chip, chipId, device, cdhash);
+        graffitiOf[id] = graffiti;
+        balanceOf[to]++;
+        emit Transfer(address(0), to, id);
     }
 
     function checkInCount() external view returns (uint256) {
         return checkInBlocks.length;
-    }
-
-    /// Token id = device, so one chip holds one token however many App Attest keys it makes.
-    function claim(address to, bytes32 chip, uint32 chipId, bytes32 device, bytes calldata proof) external returns (uint256 id) {
-        bytes32 cdhash = verify(claimContext(to, chip, chipId, device), proof);
-        id = uint256(device);
-        require(owners[id] == address(0), "claimed");
-        owners[id] = to;
-        info[id] = Info(chip, chipId, device, cdhash);
-        balanceOf[to]++;
-        emit Transfer(address(0), to, id);
     }
 
     function ownerOf(uint256 id) public view returns (address o) {
@@ -91,18 +75,19 @@ contract MacCheckIn {
     function tokenURI(uint256 id) external view returns (string memory) {
         ownerOf(id);
         Info memory i = info[id];
-        string memory chip = label(i.chip);
+        string memory chip = clean(abi.encodePacked(i.chip), false);
+        string memory g = clean(bytes(graffitiOf[id]), true);
         bytes memory json = abi.encodePacked('{"name":"Attested Mac: ', chip, '","description":"One per Apple chip. The approved app read the chip from macOS and signed it with an App Attest key; Apple, the code rule and the one-per-chip rule are checked on chain.","attributes":[{"trait_type":"Chip","value":"',
             chip, '"},{"trait_type":"chip-id","value":"0x', hexs(bytes32(uint256(i.chipId) << 224), 4), '"},{"trait_type":"App CDHash","value":"0x', hexs(i.cdhash, 4),
-            '"}],"image":"data:image/svg+xml;base64,', b64(svg(chip, i)), '"}');
+            '"},{"trait_type":"Graffiti","value":"', g, '"}],"image":"data:image/svg+xml;base64,', b64(svg(chip, g, i)), '"}');
         return string(abi.encodePacked("data:application/json;utf8,", json));
     }
 
     /// A die drawn from the chip: a 12x12 grid of cores, a quarter of them lit by the device hash.
-    function svg(string memory chip, Info memory i) internal pure returns (bytes memory s) {
+    function svg(string memory chip, string memory g, Info memory i) internal pure returns (bytes memory s) {
         uint256 c = uint256(i.chipId) % 6;
-        s = abi.encodePacked('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><pattern id="g" x="92" y="92" width="18" height="18" patternUnits="userSpaceOnUse">',
-            '<rect width="14" height="14" rx="3" fill="#ffffff" fill-opacity="0.13"/></pattern></defs><rect width="400" height="400" fill="#0b0b12"/>',
+        s = abi.encodePacked('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440"><defs><pattern id="g" x="92" y="92" width="18" height="18" patternUnits="userSpaceOnUse">',
+            '<rect width="14" height="14" rx="3" fill="#ffffff" fill-opacity="0.13"/></pattern></defs><rect width="400" height="440" fill="#0b0b12"/>',
             '<rect x="60" y="60" width="280" height="280" rx="18" fill="', pal(c, true), '" stroke="', pal(c, false), '" stroke-width="4"/>',
             '<path d="M84 40h12v20h-12zM120 40h12v20h-12zM156 40h12v20h-12zM192 40h12v20h-12zM228 40h12v20h-12zM264 40h12v20h-12zM300 40h12v20h-12z',
             'M84 340h12v20h-12zM120 340h12v20h-12zM156 340h12v20h-12zM192 340h12v20h-12zM228 340h12v20h-12zM264 340h12v20h-12zM300 340h12v20h-12z" fill="#9ca3af"/>',
@@ -120,7 +105,8 @@ contract MacCheckIn {
             s = abi.encodePacked(s, row, '</g>');
         }
         s = abi.encodePacked(s, '<text x="200" y="384" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-weight="700" font-size="22" fill="#fff">', chip,
-            '</text><text x="200" y="28" text-anchor="middle" font-family="monospace" font-size="12" fill="#fff" opacity="0.6">chip 0x', hexs(i.device, 4), ' / app 0x', hexs(i.cdhash, 4), '</text></svg>');
+            '</text><text x="200" y="28" text-anchor="middle" font-family="monospace" font-size="12" fill="#fff" opacity="0.6">chip 0x', hexs(i.device, 4), ' / app 0x', hexs(i.cdhash, 4),
+            '</text><text x="200" y="418" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="16" fill="#fff" opacity="0.85">', g, '</text></svg>');
     }
 
     function pal(uint256 k, bool dark) internal pure returns (string memory) {
@@ -129,13 +115,16 @@ contract MacCheckIn {
         return dark ? deep[k] : bright[k];
     }
 
-    /// The chip name as the app read it; only [A-Za-z0-9 +-] are rendered.
-    function label(bytes32 c) internal pure returns (string memory) {
-        bytes memory o = new bytes(32);
+    /// Text as signed, keeping only characters that need no escaping in SVG or JSON: [A-Za-z0-9 +-] for the chip
+    /// name (stops at the first zero byte), and also the punctuation in p below for graffiti.
+    function clean(bytes memory t, bool graffiti) internal pure returns (string memory) {
+        bytes memory o = new bytes(t.length);
         uint256 n;
-        for (uint256 k = 0; k < 32 && c[k] != 0; k++) {
-            bytes1 x = c[k];
-            if ((x >= "A" && x <= "Z") || (x >= "a" && x <= "z") || (x >= "0" && x <= "9") || x == " " || x == "+" || x == "-") o[n++] = x;
+        for (uint256 k = 0; k < t.length && t[k] != 0; k++) {
+            bytes1 x = t[k];
+            bool ok = (x >= "A" && x <= "Z") || (x >= "a" && x <= "z") || (x >= "0" && x <= "9") || x == " " || x == "+" || x == "-";
+            if (!ok && graffiti) { bytes memory p = ".,!?:;@#()_/*=~"; for (uint256 j = 0; j < p.length; j++) if (x == p[j]) ok = true; }
+            if (ok) o[n++] = x;
         }
         assembly { mstore(o, n) }
         return string(o);

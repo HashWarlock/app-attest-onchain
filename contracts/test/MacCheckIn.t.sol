@@ -38,7 +38,7 @@ contract MacCheckInTest is Test {
     uint32 constant CHIP_ID = 0x6040;
     bytes32 constant MAC = keccak256("device tag of one Mac");
     uint32 n;
-    event CheckIn(string handle, bytes32 indexed device, bytes32 chip, uint32 chipId, bytes32 cdhash);
+    event CheckIn(bytes32 indexed device, address to, bytes32 chip, uint32 chipId, bytes32 cdhash, string graffiti);
 
     function setUp() public {
         m = new MockAttest();
@@ -48,137 +48,110 @@ contract MacCheckInTest is Test {
         g = new MacCheckIn(m, BUILD);
     }
 
-    function checkinProof(string memory handle, bytes32 cdhash) internal returns (bytes memory) {
-        return abi.encode(g.checkinContext(handle, CHIP, CHIP_ID, MAC), cdhash, ++n);
+    function proof(address to, string memory graffiti, bytes32 cdhash) internal returns (bytes memory) {
+        return abi.encode(g.checkinContext(to, CHIP, CHIP_ID, MAC, graffiti), cdhash, ++n);
     }
 
-    function claimProof(address to, bytes32 cdhash) internal returns (bytes memory) {
-        return abi.encode(g.claimContext(to, CHIP, CHIP_ID, MAC), cdhash, ++n);
+    function check(address to, string memory graffiti, bytes32 cdhash) internal {
+        g.checkIn(to, CHIP, CHIP_ID, MAC, graffiti, proof(to, graffiti, cdhash));
     }
 
-    function test_anyoneSubmitsCheckIn() public {
-        bytes memory pf = checkinProof("octocat", RESIGNED);
+    function test_anyoneSubmitsTagWithoutAddress() public {
+        bytes memory pf = proof(address(0), "hello from the mini", RESIGNED);
         vm.expectEmit(address(g));
-        emit CheckIn("octocat", MAC, CHIP, CHIP_ID, RESIGNED);
+        emit CheckIn(MAC, address(0), CHIP, CHIP_ID, RESIGNED, "hello from the mini");
         vm.prank(mallory);
-        g.checkIn("octocat", CHIP, CHIP_ID, MAC, pf);
+        g.checkIn(address(0), CHIP, CHIP_ID, MAC, "hello from the mini", pf);
+        assertEq(g.owners(uint256(MAC)), address(0));
+        assertEq(g.checkInCount(), 1);
     }
 
-    function test_checkInRepeatsWithFreshAssertions() public {
-        g.checkIn("octocat", CHIP, CHIP_ID, MAC, checkinProof("octocat", APP));
+    function test_tagThenClaimLater() public {
+        check(address(0), "", APP);
         vm.roll(block.number + 5);
-        g.checkIn("octocat", CHIP, CHIP_ID, MAC, checkinProof("octocat", APP));
-        assertEq(g.checkInCount(), 2);
-        assertEq(g.checkInBlocks(1), g.checkInBlocks(0) + 5);
-    }
-
-    function test_checkInReplayRefused() public {
-        bytes memory pf = checkinProof("octocat", APP);
-        g.checkIn("octocat", CHIP, CHIP_ID, MAC, pf);
-        vm.expectRevert("assertion replay");
-        g.checkIn("octocat", CHIP, CHIP_ID, MAC, pf);
-    }
-
-    function test_wrongHandleRefused() public {
-        bytes memory pf = checkinProof("octocat", APP);
-        vm.expectRevert("assertion signature");
-        g.checkIn("mallory", CHIP, CHIP_ID, MAC, pf);
-    }
-
-    function test_wrongChipRefused() public {
-        bytes memory pf = checkinProof("octocat", APP);
-        vm.expectRevert("assertion signature");
-        g.checkIn("octocat", "Apple M9 Ultra", CHIP_ID, MAC, pf);
-    }
-
-    function test_checkInWrongBuildRefused() public {
-        bytes memory pf = checkinProof("octocat", OTHER);
-        vm.expectRevert("build");
-        g.checkIn("octocat", CHIP, CHIP_ID, MAC, pf);
-    }
-
-    function test_revokedBuildRefused() public {
-        m.revoke(BUILD);
-        bytes memory pf = checkinProof("octocat", APP);
-        vm.expectRevert("build");
-        g.checkIn("octocat", CHIP, CHIP_ID, MAC, pf);
-        pf = claimProof(alice, APP);
-        vm.expectRevert("build");
-        g.claim(alice, CHIP, CHIP_ID, MAC, pf);
-    }
-
-    function test_handleCharset() public {
-        bytes memory pf = checkinProof("<b>x</b>", APP);
-        vm.expectRevert("handle");
-        g.checkIn("<b>x</b>", CHIP, CHIP_ID, MAC, pf);
-        pf = checkinProof("", APP);
-        vm.expectRevert("handle");
-        g.checkIn("", CHIP, CHIP_ID, MAC, pf);
-        string memory long = "a123456789a123456789a123456789a12345678x";
-        pf = checkinProof(long, APP);
-        vm.expectRevert("handle");
-        g.checkIn(long, CHIP, CHIP_ID, MAC, pf);
-    }
-
-    /// The two messages are domain-separated: a check-in assertion cannot claim and vice versa.
-    function test_messagesDomainSeparated() public {
-        bytes memory pf = claimProof(alice, APP);
-        vm.expectRevert("assertion signature");
-        g.checkIn("octocat", CHIP, CHIP_ID, MAC, pf);
-        pf = checkinProof("octocat", APP);
-        vm.expectRevert("assertion signature");
-        g.claim(alice, CHIP, CHIP_ID, MAC, pf);
-    }
-
-    function test_checkInDoesNotConsumeClaim() public {
-        g.checkIn("octocat", CHIP, CHIP_ID, MAC, checkinProof("octocat", APP));
-        uint256 id = g.claim(alice, CHIP, CHIP_ID, MAC, claimProof(alice, APP));
-        assertEq(g.ownerOf(id), alice);
-        g.checkIn("octocat", CHIP, CHIP_ID, MAC, checkinProof("octocat", APP));
-    }
-
-    function test_anyoneSubmitsClaimMintsToSignedRecipient() public {
-        bytes memory pf = claimProof(alice, RESIGNED);
-        vm.prank(mallory);
-        uint256 id = g.claim(alice, CHIP, CHIP_ID, MAC, pf);
-        assertEq(id, uint256(MAC));
+        check(alice, "mine now", RESIGNED);
+        uint256 id = uint256(MAC);
         assertEq(g.ownerOf(id), alice);
         assertEq(g.balanceOf(alice), 1);
+        assertEq(g.graffitiOf(id), "mine now");
         (bytes32 chip, uint32 chipId,, bytes32 cdhash) = g.info(id);
         assertEq(chip, CHIP);
         assertEq(chipId, CHIP_ID);
         assertEq(cdhash, RESIGNED);
+        assertEq(g.checkInBlocks(1), g.checkInBlocks(0) + 5);
     }
 
-    function test_claimRedirectRefused() public {
-        bytes memory pf = claimProof(alice, APP);
-        vm.expectRevert("assertion signature");
-        g.claim(mallory, CHIP, CHIP_ID, MAC, pf);
-    }
-
-    /// A second App Attest key on the same Mac (here: another signed copy) cannot claim again.
+    /// A second address for the same device (another key, another signed copy) is recorded but mints nothing.
     function test_oneTokenPerChip() public {
-        g.claim(alice, CHIP, CHIP_ID, MAC, claimProof(alice, APP));
-        bytes memory pf = claimProof(mallory, RESIGNED);
-        vm.expectRevert("claimed");
-        g.claim(mallory, CHIP, CHIP_ID, MAC, pf);
+        check(alice, "first", APP);
+        check(mallory, "second", RESIGNED);
+        assertEq(g.ownerOf(uint256(MAC)), alice);
+        assertEq(g.balanceOf(mallory), 0);
+        assertEq(g.graffitiOf(uint256(MAC)), "first");
+        assertEq(g.checkInCount(), 2);
     }
 
-    function test_claimWrongBuildRefused() public {
-        bytes memory pf = claimProof(alice, OTHER);
+    function test_replayRefused() public {
+        bytes memory pf = proof(alice, "x", APP);
+        g.checkIn(alice, CHIP, CHIP_ID, MAC, "x", pf);
+        vm.expectRevert("assertion replay");
+        g.checkIn(alice, CHIP, CHIP_ID, MAC, "x", pf);
+    }
+
+    function test_editsRefused() public {
+        bytes memory pf = proof(alice, "x", APP);
+        vm.expectRevert("assertion signature");
+        g.checkIn(mallory, CHIP, CHIP_ID, MAC, "x", pf);
+        vm.expectRevert("assertion signature");
+        g.checkIn(alice, CHIP, CHIP_ID, MAC, "y", pf);
+        vm.expectRevert("assertion signature");
+        g.checkIn(alice, "Apple M9 Ultra", CHIP_ID, MAC, "x", pf);
+        vm.expectRevert("assertion signature");
+        g.checkIn(alice, CHIP, CHIP_ID, keccak256("another Mac"), "x", pf);
+    }
+
+    function test_wrongBuildRefused() public {
+        bytes memory pf = proof(alice, "", OTHER);
         vm.expectRevert("build");
-        g.claim(alice, CHIP, CHIP_ID, MAC, pf);
+        g.checkIn(alice, CHIP, CHIP_ID, MAC, "", pf);
     }
 
-    function test_contextsBindEverything() public view {
-        assertEq(g.checkinContext("octocat", CHIP, CHIP_ID, MAC),
-            sha256(abi.encodePacked("app-attest-onchain/checkin/1", block.chainid, address(g), "octocat", CHIP, CHIP_ID, MAC)));
-        assertEq(g.claimContext(alice, CHIP, CHIP_ID, MAC),
-            sha256(abi.encodePacked("app-attest-onchain/claim/1", block.chainid, address(g), alice, CHIP, CHIP_ID, MAC)));
+    function test_revokedBuildRefused() public {
+        m.revoke(BUILD);
+        bytes memory pf = proof(alice, "", APP);
+        vm.expectRevert("build");
+        g.checkIn(alice, CHIP, CHIP_ID, MAC, "", pf);
     }
 
-    function test_tokenURIRendersChip() public {
-        uint256 id = g.claim(alice, CHIP, CHIP_ID, MAC, claimProof(alice, APP));
-        assertGt(bytes(g.tokenURI(id)).length, 1000);
+    function test_graffitiLength() public {
+        string memory s65 = "a123456789a123456789a123456789a123456789a123456789a123456789abcde";
+        bytes memory pf = proof(alice, s65, APP);
+        vm.expectRevert("graffiti");
+        g.checkIn(alice, CHIP, CHIP_ID, MAC, s65, pf);
+        check(alice, "a123456789a123456789a123456789a123456789a123456789a123456789abcd", APP);
+    }
+
+    function test_contextBindsEverything() public view {
+        assertEq(g.checkinContext(alice, CHIP, CHIP_ID, MAC, "hi"),
+            sha256(abi.encodePacked("app-attest-onchain/checkin/2", block.chainid, address(g), alice, CHIP, CHIP_ID, MAC, "hi")));
+    }
+
+    /// Markup in graffiti is recorded in the event but dropped from the token's SVG and JSON.
+    function test_tokenURIRendersCleanGraffiti() public {
+        check(alice, 'gm <script>"x"</script> & ~ok~', APP);
+        string memory uri = g.tokenURI(uint256(MAC));
+        bytes memory j = bytes(uri);
+        assertGt(j.length, 1000);
+        assertTrue(contains(j, '"value":"gm scriptx/script  ~ok~"'));
+        assertFalse(contains(j, "<script"));
+    }
+
+    function contains(bytes memory h, bytes memory nd) internal pure returns (bool) {
+        for (uint256 i; i + nd.length <= h.length; i++) {
+            bool ok = true;
+            for (uint256 k; k < nd.length && ok; k++) ok = h[i + k] == nd[k];
+            if (ok) return true;
+        }
+        return false;
     }
 }

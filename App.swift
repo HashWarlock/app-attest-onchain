@@ -4,10 +4,11 @@ import DeviceCheck
 import CryptoKit
 import IOKit
 
-// CheckIn: signs a GitHub handle (and optionally a recipient address) with this app's App Attest key, puts the blob
-// on the clipboard and opens the check-in issue form. The app signs only the two CheckIn messages, over values it
-// reads itself: chip (macOS's CPU name), chipId and device = sha256(DEVICE ‖ contract ‖ ECID); the ECID never leaves it.
+// CheckIn: signs optional graffiti and an optional address for this Mac's token with this app's App Attest key, puts
+// the blob on the clipboard and opens the check-in issue form. The app signs only that message, over values it reads
+// itself: chip (macOS's CPU name), chipId and device = sha256(DEVICE ‖ contract ‖ ECID); the ECID never leaves it.
 let deploymentURL = URL(string: "https://raw.githubusercontent.com/safehivemind/app-attest-onchain/main/contracts/deployments/base-sepolia.json")!
+let rpcURL = URL(string: "https://sepolia.base.org")!
 let issueURL = "https://github.com/safehivemind/app-attest-onchain/issues/new?template=checkin.yml&blob="
 
 struct Failure: Error, CustomStringConvertible { let description: String }
@@ -64,13 +65,14 @@ func chipInfo(_ contract: Data) throws -> (chip: Data, chipId: Data, device: Dat
 }
 
 /// The key and its enroll arguments, kept per bundle ID: a copy signed under another App ID has its own keys.
-/// Apple's leaf certificate lasts 3 days and enroll checks it, so after notAfter the app makes a new key.
-func enrollment() async throws -> [String: String] {
+/// Once enrolled on chain the key stays valid there, so the app keeps it. Apple's leaf certificate lasts 3 days and
+/// enroll checks it, so a key that was never enrolled is replaced after its notAfter.
+func enrollment(_ verifier: String) async throws -> [String: String] {
     let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(Bundle.main.bundleIdentifier!)
     let file = dir.appendingPathComponent("enrollment.json")
     if FileManager.default.fileExists(atPath: file.path) {
         let e = try JSONSerialization.jsonObject(with: try Data(contentsOf: file)) as! [String: String]
-        if Double(e["notAfter"]!)! > Date().timeIntervalSince1970 + 3600 { return e }
+        if try await enrolled(verifier, Data(base64Encoded: e["keyId"]!)!) || Double(e["notAfter"]!)! > Date().timeIntervalSince1970 + 3600 { return e }
     }
     let service = DCAppAttestService.shared
     let key = try await service.generateKey()
@@ -85,32 +87,42 @@ func enrollment() async throws -> [String: String] {
     return e
 }
 
-func checkIn(handle: String, to: String) async throws -> String {
+/// keys(kid) on the verifier (selector 0xdde5b7a1), read through the public RPC: the fifth word is the enrolled flag.
+func enrolled(_ verifier: String, _ kid: Data) async throws -> Bool {
+    var req = URLRequest(url: rpcURL)
+    req.httpMethod = "POST"
+    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    req.httpBody = try JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": 1, "method": "eth_call",
+                                                               "params": [["to": verifier, "data": "0xdde5b7a1" + hex(kid).dropFirst(2)], "latest"]])
+    let r = try JSONSerialization.jsonObject(with: try await URLSession.shared.data(for: req).0) as! [String: Any]
+    try need(r["result"] is String, "eth_call keys: \(r)")
+    return try unhex(r["result"] as! String, 160).last == 1
+}
+
+func checkIn(graffiti: String, to: String) async throws -> String {
     try need(DCAppAttestService.shared.isSupported, "App Attest is not supported here (launch the app from Finder or with open)")
-    try need((1...39).contains(handle.count) && handle.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }, "not a GitHub handle")
+    try need(graffiti.utf8.count <= 64, "graffiti is longer than 64 bytes")
     let d = try JSONSerialization.jsonObject(with: try await URLSession.shared.data(from: deploymentURL).0) as! [String: Any]
     let chainId = d["chainid"] as! Int, contract = try unhex(d["checkin"] as! String, 20)
+    let recipient = to.isEmpty ? Data(count: 20) : try unhex(to, 20)
     var chain = Data(count: 24)
     chain.append(contentsOf: withUnsafeBytes(of: UInt64(chainId).bigEndian, Array.init))
     let (chip, chipId, device) = try chipInfo(contract)
-    var blob: [String: String] = try await enrollment()
-    let assert = { (domain: String, middle: Data) in
-        try await DCAppAttestService.shared.generateAssertion(blob["keyId"]!, clientDataHash: sha(Data(domain.utf8), chain, contract, middle, chip, chipId, device)).base64EncodedString()
-    }
-    blob.merge(["chainid": String(chainId), "contract": hex(contract), "handle": handle, "chip": hex(chip), "chipId": hex(chipId), "device": hex(device),
-                "checkin": try await assert("app-attest-onchain/checkin/1", Data(handle.utf8))]) { $1 }
-    if !to.isEmpty { blob.merge(["to": to, "claim": try await assert("app-attest-onchain/claim/1", try unhex(to, 20))]) { $1 } }
-    return "attest-checkin/1:" + (try JSONSerialization.data(withJSONObject: blob, options: .sortedKeys)).base64EncodedString()
+    var blob: [String: String] = try await enrollment(d["verifier"] as! String)
+    let context = sha(Data("app-attest-onchain/checkin/2".utf8), chain, contract, recipient, chip, chipId, device, Data(graffiti.utf8))
+    blob.merge(["chainid": String(chainId), "contract": hex(contract), "to": hex(recipient), "graffiti": graffiti, "chip": hex(chip), "chipId": hex(chipId),
+                "device": hex(device), "checkin": try await DCAppAttestService.shared.generateAssertion(blob["keyId"]!, clientDataHash: context).base64EncodedString()]) { $1 }
+    return "attest-checkin/2:" + (try JSONSerialization.data(withJSONObject: blob, options: .sortedKeys)).base64EncodedString()
 }
 
-/// `open -n -W CheckIn.app --args --out FILE HANDLE [TO]` writes the blob, or "error: ...", to FILE and quits.
+/// `open -n -W CheckIn.app --args --out FILE GRAFFITI [TO]` writes the blob, or "error: ...", to FILE and quits.
 @main struct CheckInApp: App {
     init() {
         let a = CommandLine.arguments
-        guard a.count >= 4 && a[1] == "--out" else { return }
+        guard a.count >= 3 && a[1] == "--out" else { return }
         Task {
             let out: String
-            do { out = try await checkIn(handle: a[3], to: a.count > 4 ? a[4] : "") } catch { out = "error: \(error)" }
+            do { out = try await checkIn(graffiti: a.count > 3 ? a[3] : "", to: a.count > 4 ? a[4] : "") } catch { out = "error: \(error)" }
             try! out.write(toFile: a[2], atomically: true, encoding: .utf8)
             exit(0)
         }
@@ -119,18 +131,18 @@ func checkIn(handle: String, to: String) async throws -> String {
 }
 
 struct CheckInView: View {
-    @State var handle = ""
+    @State var graffiti = ""
     @State var to = ""
     @State var status = ""
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TextField("GitHub handle", text: $handle)
-            TextField("Address for the token (optional)", text: $to)
+            TextField("Graffiti (optional, up to 64 bytes)", text: $graffiti)
+            TextField("Address for this Mac's token (optional)", text: $to)
             Button("Check in") {
                 status = "Signing…"
                 Task {
                     do {
-                        let blob = try await checkIn(handle: handle, to: to)
+                        let blob = try await checkIn(graffiti: graffiti, to: to)
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(blob, forType: .string)
                         NSWorkspace.shared.open(URL(string: issueURL + blob.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!)!)

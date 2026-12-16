@@ -47,9 +47,13 @@ def d():
         anvil.terminate()
 
 
-def context(d, kind, middle):
-    return hashlib.sha256(f"app-attest-onchain/{kind}/1".encode() + d["chainid"].to_bytes(32, "big") + bytes.fromhex(d["checkin"][2:])
-                          + middle + CHIP + CHIP_ID.to_bytes(4, "big") + DEVICE).digest()
+ZERO = "0x" + "00" * 20
+ALICE = "0x97883cb4B2f21530277F86490d8881654E36E6aA"
+
+
+def context(d, to, graffiti):
+    return hashlib.sha256(b"app-attest-onchain/checkin/2" + d["chainid"].to_bytes(32, "big") + bytes.fromhex(d["checkin"][2:])
+                          + bytes.fromhex(to[2:]) + CHIP + CHIP_ID.to_bytes(4, "big") + DEVICE + graffiti.encode()).digest()
 
 
 class SoftKey:
@@ -67,30 +71,33 @@ class SoftKey:
         return cbor2.dumps({"signature": self.k.sign(hashlib.sha256(auth + ctx).digest(), ec.ECDSA(hashes.SHA256())), "authenticatorData": auth})
 
 
-def make_blob(d, key=LIVE, soft=None, handle="octocat", to=None, sign_handle=None):
+def make_blob(d, key=LIVE, soft=None, graffiti="hello", to=ZERO, sign_to=None):
     b64 = lambda x: base64.b64encode(x).decode()
     h = lambda k: b64(bytes.fromhex(key[k][2:]))
-    b = {"chainid": str(d["chainid"]), "contract": d["checkin"], "handle": handle, "chip": "0x" + CHIP.hex(), "chipId": hex(CHIP_ID),
+    b = {"chainid": str(d["chainid"]), "contract": d["checkin"], "to": to, "graffiti": graffiti, "chip": "0x" + CHIP.hex(), "chipId": hex(CHIP_ID),
          "device": "0x" + DEVICE.hex(), "cert": h("cert"), "authData": h("auth"), "clientData": h("clientData"), "keyId": h("kid"), "checkin": b64(LIVE_ASSERTION)}
     if soft:
         b["keyId"] = b64(soft.kid)
-        b["checkin"] = b64(soft.assert_(context(d, "checkin", (sign_handle or handle).encode())))
-        if to:
-            b["to"], b["claim"] = to, b64(soft.assert_(context(d, "claim", bytes.fromhex(to[2:]))))
+        b["checkin"] = b64(soft.assert_(context(d, sign_to or to, graffiti)))
     return "### Blob\n\n" + blob_text(b) + "\n"
 
 
 def blob_text(b):
-    return "attest-checkin/1:" + base64.b64encode(json.dumps(b).encode()).decode()
+    return "attest-checkin/2:" + base64.b64encode(json.dumps(b).encode()).decode()
 
 
-def run(d, body, author="octocat"):
-    return issueops.process(body, author, d, RPC, KEY)
+def run(d, body):
+    return issueops.process(body, d, RPC, KEY)
 
 
-def test_contexts_match_contract(d):
-    got = issueops.cast("call", "--rpc-url", RPC, d["checkin"], "checkinContext(string,bytes32,uint32,bytes32)(bytes32)", "octocat", "0x" + CHIP.hex(), str(CHIP_ID), "0x" + DEVICE.hex())
-    assert got == "0x" + context(d, "checkin", b"octocat").hex()
+def page(d):
+    return issueops.render(d, RPC, "https://example.invalid", "https://nft.invalid")
+
+
+def test_context_matches_contract(d):
+    got = issueops.cast("call", "--rpc-url", RPC, d["checkin"], "checkinContext(address,bytes32,uint32,bytes32,string)(bytes32)",
+                        ALICE, "0x" + CHIP.hex(), str(CHIP_ID), "0x" + DEVICE.hex(), "gm")
+    assert got == "0x" + context(d, ALICE, "gm").hex()
 
 
 def test_real_key_enrolls_then_v1_assertion_refused(d):
@@ -99,19 +106,19 @@ def test_real_key_enrolls_then_v1_assertion_refused(d):
     assert issueops.cast("call", "--rpc-url", RPC, d["verifier"], "keys(bytes32)(uint256,uint256,uint64,uint32,bool)", LIVE["kid"]).split()[-1] == "true"
 
 
-def test_checkin_and_claim(d):
+def test_tag_then_claim(d):
     k = SoftKey(d)
-    txs = run(d, make_blob(d, soft=k))
-    assert set(txs) == {"checkIn"}
-    txs = run(d, make_blob(d, soft=k, to="0x97883cb4B2f21530277F86490d8881654E36E6aA"))
-    assert set(txs) == {"checkIn", "claim"}
-    page = issueops.render(d, RPC, "https://example.invalid")
-    assert page.count('href="https://github.com/octocat"') == 2 and "(token)" in page and "Apple M4 Pro" in page
+    assert set(run(d, make_blob(d, soft=k, graffiti="<b>gm</b>"))) == {"checkIn"}
+    p = page(d)
+    assert "&lt;b&gt;gm&lt;/b&gt;" in p and "<b>gm" not in p and "Apple M4 Pro" in p and "nft.invalid" not in p
+    run(d, make_blob(d, soft=k, graffiti="mine", to=ALICE))
+    assert issueops.cast("call", "--rpc-url", RPC, d["checkin"], "ownerOf(uint256)(address)", str(int.from_bytes(DEVICE, "big"))) == ALICE
+    assert "https://nft.invalid/token/" in page(d)
 
 
-def test_edited_handle_refused(d):
+def test_edited_address_refused(d):
     with pytest.raises(RuntimeError, match="assertion signature"):
-        run(d, make_blob(d, soft=SoftKey(d), handle="mallory", sign_handle="octocat"), author="mallory")
+        run(d, make_blob(d, soft=SoftKey(d), to="0x000000000000000000000000000000000000bad1", sign_to=ALICE))
 
 
 def test_replay_refused(d):
@@ -126,21 +133,16 @@ def test_wrong_cdhash_refused(d):
         run(d, make_blob(d, soft=SoftKey(d, cdhash=hashlib.sha256(b"another build").digest())))
 
 
-def test_author_must_be_signed_handle(d):
-    with pytest.raises(AssertionError, match="is by 'mallory'"):
-        run(d, make_blob(d, soft=SoftKey(d)), author="mallory")
-
-
 def test_workflow_commands(d, tmp_path):
     """The workflow's shell steps, with the issue-form body and the deployment file."""
     dep = tmp_path / "deployment.json"
     dep.write_text(json.dumps(d))
     body = make_blob(d, soft=SoftKey(d)).replace("### Blob\n\n", "### Blob\n\n```text\n") + "```\n"
     out = subprocess.run(["python3", str(ROOT / "tools/issueops.py"), "process", str(dep), RPC], input=body, capture_output=True, text=True, check=True,
-                         env={**os.environ, "ISSUE_AUTHOR": "Octocat", "RELAYER_KEY": KEY}).stdout
+                         env={**os.environ, "RELAYER_KEY": KEY}).stdout
     (tmp_path / "txs.json").write_text(out)
     comment = subprocess.run(["jq", "-r", "--arg", "e", "https://x", '"Checked on chain:\\n" + ([to_entries[] | "- \\(.key): \\($e)/tx/\\(.value)"] | join("\\n"))',
                               str(tmp_path / "txs.json")], capture_output=True, text=True, check=True).stdout
     assert comment.startswith("Checked on chain:\n- checkIn: https://x/tx/0x")
-    page = subprocess.run(["python3", str(ROOT / "tools/issueops.py"), "render", str(dep), RPC, "https://x"], capture_output=True, text=True, check=True).stdout
-    assert "octocat" in page
+    page = subprocess.run(["python3", str(ROOT / "tools/issueops.py"), "render", str(dep), RPC, "https://x", "https://y"], capture_output=True, text=True, check=True).stdout
+    assert "hello" in page
