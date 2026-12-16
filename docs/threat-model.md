@@ -38,7 +38,7 @@ The owner also chose the approved build in the first place. That choice can be c
 
 ## The relay can refuse or delay a check-in, and cannot forge one
 
-The GitHub issue and Action exist for users without a wallet or testnet ETH. The Action parses the blob, simulates `enroll` and `checkIn`, and sends them from a relayer key. Since the contract checks Apple's evidence itself, the relay cannot change the graffiti, redirect the token to another address or check in a Mac that did not sign: any edit breaks the assertion. It can drop or delay an issue, and it learns what the issue shows, which is the blob, published in the issue anyway. Anyone can skip it and submit the same blob from their own account with `tools/blob.py` and `cast send`; the contract does not care who sends the transaction.
+The GitHub issue and Action exist for users without a wallet or testnet ETH. The Action parses the blob, proves the certificate checks for a key the verifier has not enrolled, simulates `enrollLeafProof` and `checkIn`, and sends them from a relayer key. Since the contract checks Apple's evidence itself, the relay cannot change the graffiti, redirect the token to another address or check in a Mac that did not sign: any edit breaks the assertion. It can drop or delay an issue, and it learns what the issue shows, which is the blob, published in the issue anyway. Anyone can skip it and submit the same blob from their own account with `tools/blob.py` and `cast send`; the contract does not care who sends the transaction.
 
 The Action does not check the GitHub account that opened the issue. Nothing in the message refers to GitHub.
 
@@ -48,7 +48,7 @@ Each assertion carries Apple's counter and the verifier requires it to increase 
 
 ## The app trusts our repository for which contract to sign for
 
-Each run, the app fetches `contracts/deployments/base-sepolia.json` from this repository's main branch and signs for the `checkin` address in it. Whoever controls the repository can point new check-ins at a different contract. That cannot make an existing contract accept anything, because the contract address is in the signed hash, but it decides where new check-ins go. The app also reads `https://sepolia.base.org` to learn whether its key is already enrolled; a wrong answer makes it either keep a key whose 3-day certificate has expired, so the relay's `enroll` fails, or make a new key it did not need. Neither lets anything through the contract.
+Each run, the app fetches `contracts/deployments/base-sepolia.json` from this repository's main branch and signs for the `checkin` address in it. Whoever controls the repository can point new check-ins at a different contract. That cannot make an existing contract accept anything, because the contract address is in the signed hash, but it decides where new check-ins go. The app also reads `https://sepolia.base.org` to learn whether its key is already enrolled; a wrong answer makes it either keep a key whose 3-day certificate has expired, so the relay's `enrollLeafProof` fails, or make a new key it did not need. Neither lets anything through the contract.
 
 ## A replaced program on the same Mac is caught at the next assertion
 
