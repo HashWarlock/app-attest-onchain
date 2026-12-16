@@ -53,13 +53,6 @@ The token ID is the device hash, so one chip holds one token however many App At
 
 <br clear="right">
 
-## The app signs two kinds of message and nothing else
-
-- check-in: `sha256("app-attest-onchain/checkin/1" ‖ chainid ‖ contract ‖ handle ‖ chip ‖ chipId ‖ device)`, repeatable, emits `CheckIn`;
-- claim: `sha256("app-attest-onchain/claim/1" ‖ chainid ‖ contract ‖ to ‖ chip ‖ chipId ‖ device)`, one non-transferable token per device.
-
-`device = sha256("app-attest-onchain/device/1" ‖ contract ‖ ECID)`; the ECID never leaves the app. The verifier enforces the assertion counter, so each assertion is used once.
-
 ## The build registry pins a copy's code, entitlements and bundle files, and leaves the signer free
 
 `setBuild` measures the approved build. `registerBuild` admits any copy with the same measurement and records its CDHash, its App ID hash (the App Attest RP ID), team and bundle ID. Pinned:
