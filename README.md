@@ -17,6 +17,8 @@ Rebuilding also needs Xcode 27.2 (Swift 6.4.2, macOS SDK 27.2) at `/Applications
 
 You need no wallet to check in. If you leave the address empty, the check-in only records your Mac and graffiti; check in again later with an address to claim the token.
 
+On Base Sepolia on 16 Dec 2026, a Mac mini (M4 Pro) checked in without an address (issue #2: `enroll` 14,520,888 gas, `checkIn` 256,533 gas), then again with one, reusing its enrolled key (issue #3: `checkIn` with the mint, 323,155 gas).
+
 ## A build from source matches the release without an Apple account
 
 ```sh
@@ -49,7 +51,7 @@ This prints the calldata for `cast send`: `enroll` goes to the verifier and `che
 
 <img src="docs/token-example.svg" width="160" align="right" alt="A chip die with some cores lit, labelled Apple M4 Pro">
 
-The first check-in that names an address mints the token to it; later ones for the same chip mint nothing. The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS and the graffiti of the minting check-in printed under it. The image keeps only letters, digits, spaces and plain punctuation; the event and the check-in page carry the graffiti as signed. Blockscout shows the image; BaseScan's Base Sepolia site lists the name and attributes but shows no NFT images, in any metadata format.
+The first check-in that names an address mints the token to it; later ones for the same chip mint nothing. The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS and the graffiti of the minting check-in printed under it. The image keeps only letters, digits, spaces and plain punctuation; the event and the check-in page carry the graffiti as signed. Shown is the Mac mini's token from issue #3. Blockscout shows the image ([that token](https://base-sepolia.blockscout.com/token/0x81721697CA5a2084Fb2c1861f7b95CE251c7acA3/instance/71935828773447763812488465682414151949081200901816398244630526821890052912915)); BaseScan's Base Sepolia site lists the name and attributes but shows no NFT images, in any metadata format.
 
 <br clear="right">
 
