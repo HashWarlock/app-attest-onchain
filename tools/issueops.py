@@ -1,9 +1,12 @@
 """The check-in IssueOps steps, run by .github/workflows/checkin.yml and by tests/test_issueops.py on anvil.
 
-issueops.py process DEPLOYMENT RPC   issue body on stdin, RELAYER_KEY in the env; prints the txs
+issueops.py prove DEPLOYMENT RPC DIR   issue body on stdin; for a key the verifier has not enrolled, proves the leaf checks
+                                       into DIR with circuit/prove.sh (no relayer key in this step)
+issueops.py process DEPLOYMENT RPC [DIR]   issue body on stdin, RELAYER_KEY in the env; enrolls with DIR's proof, then
+                                       checks in; prints the txs
 issueops.py render DEPLOYMENT RPC EXPLORER NFT_EXPLORER > index.html     the page, from chain events only
 Every call is simulated (cast call) before it is sent; a revert stops the run with the contract's reason."""
-import html, json, os, re, subprocess, sys
+import base64, html, json, os, re, subprocess, sys
 from pathlib import Path
 
 from eth_abi import decode
@@ -25,16 +28,34 @@ def send(rpc, key, to, data):
     return r["transactionHash"]
 
 
-def process(body, d, rpc, key):
+def parse(body, d):
     m = re.search(r"attest-checkin/2:[A-Za-z0-9+/=]+", body)
     assert m, "no attest-checkin/2 blob in the issue"
     b = blob.parse(m.group(0))
     assert int(b["chainid"]) == d["chainid"] and b["contract"].lower() == d["checkin"].lower(), "the blob is for another deployment"
-    c = blob.calls(b, bytes.fromhex(d["intermediate"][2:]))
+    return b
+
+
+def enrolled(d, rpc, b):
+    kid = "0x" + base64.b64decode(b["keyId"]).hex()
+    return cast("call", "--rpc-url", rpc, d["verifier"], "keys(bytes32)(uint256,uint256,uint64,uint32,bool)", kid).split()[-1] == "true"
+
+
+def prove(body, d, rpc, out):
+    b = parse(body, d)
+    if enrolled(d, rpc, b): return
+    fixture = Path(out).with_suffix(".json")
+    fixture.write_text(json.dumps(blob.leaf_input(b)))
+    subprocess.run([str(Path(__file__).resolve().parents[1] / "circuit/prove.sh"), str(fixture), str(out)], check=True, stdout=sys.stderr)
+
+
+def process(body, d, rpc, key, proof_dir=None):
+    b = parse(body, d)
     txs = {}
-    if cast("call", "--rpc-url", rpc, d["verifier"], "keys(bytes32)(uint256,uint256,uint64,uint32,bool)", c["keyId"]).split()[-1] != "true":
-        txs["enroll"] = send(rpc, key, d["verifier"], c["enroll"])
-    txs["checkIn"] = send(rpc, key, d["checkin"], c["checkIn"])
+    if not enrolled(d, rpc, b):
+        assert proof_dir and (Path(proof_dir) / "proof").exists(), "the key is not enrolled and there is no proof"
+        txs["enrollLeafProof"] = send(rpc, key, d["verifier"], blob.enroll_leaf_proof(b, proof_dir, bytes.fromhex(d["intermediate"][2:])))
+    txs["checkIn"] = send(rpc, key, d["checkin"], blob.calls(b, bytes.fromhex(d["intermediate"][2:]))["checkIn"])
     return txs
 
 
@@ -67,7 +88,9 @@ def render(d, rpc, explorer, nft_explorer):
 
 if __name__ == "__main__":
     d = json.loads(Path(sys.argv[2]).read_text())
-    if sys.argv[1] == "process":
-        print(json.dumps(process(sys.stdin.read(), d, sys.argv[3], os.environ["RELAYER_KEY"])))
+    if sys.argv[1] == "prove":
+        prove(sys.stdin.read(), d, sys.argv[3], sys.argv[4])
+    elif sys.argv[1] == "process":
+        print(json.dumps(process(sys.stdin.read(), d, sys.argv[3], os.environ["RELAYER_KEY"], sys.argv[4] if len(sys.argv) > 4 else None)))
     else:
         sys.stdout.write(render(d, sys.argv[3], sys.argv[4], sys.argv[5]))

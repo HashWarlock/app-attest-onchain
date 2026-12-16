@@ -6,3 +6,5 @@ key/
 __pycache__/
 local-data/
 contracts/deployments/anvil.json
+circuit/target/
+circuit/leaf/Prover.toml

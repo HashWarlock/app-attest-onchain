@@ -4,11 +4,14 @@ import {Script} from "forge-std/Script.sol";
 import {AppleEndorsements} from "../src/attest/AppleEndorsements.sol";
 import {CDRegistry} from "../src/CDRegistry.sol";
 import {AppleAttestAnyBuildV1} from "../src/AppleAttestRegistryV1.sol";
+import {IAppleAttestVerifier} from "../src/attest/AppleAttestZK.sol";
 import {MacCheckIn, IAttestVerifier} from "../src/MacCheckIn.sol";
 import {TestAttest} from "../test/TestAttest.sol";
 
 /// CDS=<a CDRegistry the broadcaster deployed: forge create src/CDRegistry.sol:CDRegistry> BUILD=<tools/cd_args.py output for the approved app> OUT=deployments/<name>.json
 /// Base Sepolia: ENDORSEMENTS=0xb3263f9B42F42d0F8cCABB7014b2EE189580dd81 INTERMEDIATE=0xb4fb420570c9ae811939c8953a785ed10beeca40453a89404f36e87a12b88d90 forge script script/Deploy.s.sol --rpc-url $RPC --account deployer --broadcast
+/// LEAF=0x33c3b28e4e6cd8252ab109285ed63506cd0b4751, the leaf circuit's Honk verifier on Base Sepolia (on anvil, set its code and
+/// ZKTranscriptLib's at the same addresses first, from test/fixtures/zk-*-runtime.hex).
 /// anvil: LOCAL_INTERMEDIATE=<DER hex> forge script ... deploys its own AppleEndorsements and the TestAttest verifier.
 /// Approves the build in that CDRegistry, registers its own CDHash, and deploys the verifier and the MacCheckIn contract.
 contract Deploy is Script {
@@ -27,7 +30,7 @@ contract Deploy is Script {
         cds.setBuild(cd, page0, ent, s);
         cds.registerBuild(cd, page0, ent, s);
         address gb = vm.computeCreateAddress(me, vm.getNonce(me) + 1);
-        address attest = local ? address(new TestAttest(en, gb, cds)) : address(new AppleAttestAnyBuildV1(en, gb, cds, bytes16("appattest"), 6, false));
+        address attest = local ? address(new TestAttest(en, gb, cds, IAppleAttestVerifier(vm.envAddress("LEAF")))) : address(new AppleAttestAnyBuildV1(en, gb, cds, bytes16("appattest"), 6, false, IAppleAttestVerifier(vm.envAddress("LEAF"))));
         require(address(new MacCheckIn(IAttestVerifier(attest), cds.buildId())) == gb, "checkin address");
         vm.stopBroadcast();
         string memory o = "d";

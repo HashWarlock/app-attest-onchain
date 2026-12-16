@@ -16,9 +16,11 @@ from eth_abi import decode
 import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import issueops
+import issueops, blob
+import runpy
 
 RPC = "http://127.0.0.1:18547"
+HONK, TRANSCRIPT = "0x33c3B28E4E6cD8252aB109285ED63506cd0b4751", "0x36C670e2388F97DB69D682dC9032D4bF174DC159"
 KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"  # anvil account 0
 FIX = ROOT / "tests" / "fixtures"
 CHIP, CHIP_ID, DEVICE = b"Apple M4 Pro".ljust(32, b"\0"), 0x6040, hashlib.sha256(b"test device").digest()
@@ -38,10 +40,13 @@ def d():
         # Base has the P-256 precompile (RIP-7212) at 0x100; anvil gets the same verifier the forge tests etch there.
         code = subprocess.run(["forge", "inspect", "P256Verifier", "deployedBytecode"], cwd=c, check=True, capture_output=True, text=True).stdout.strip()
         issueops.cast("rpc", "--rpc-url", RPC, "anvil_setCode", "0x0000000000000000000000000000000000000100", code)
+        # The leaf circuit's Honk verifier and its library, at their Base Sepolia addresses (contracts/test/ZkFixture.sol).
+        for addr, f in ((HONK, "zk-honk-runtime.hex"), (TRANSCRIPT, "zk-transcriptlib-runtime.hex")):
+            issueops.cast("rpc", "--rpc-url", RPC, "anvil_setCode", addr, (ROOT / "contracts/test/fixtures" / f).read_text())
         cds = json.loads(subprocess.run(["forge", "create", "src/CDRegistry.sol:CDRegistry", "--rpc-url", RPC, "--private-key", KEY, "--broadcast", "--json"],
                                         cwd=c, check=True, capture_output=True, text=True).stdout)["deployedTo"]
         subprocess.run(["forge", "script", "script/Deploy.s.sol", "--rpc-url", RPC, "--private-key", KEY, "--broadcast", "--slow"], cwd=c, check=True,
-                       stdout=subprocess.DEVNULL, env={**os.environ, "CDS": cds, "BUILD": "test/fixtures/v1-dev.json", "LOCAL_INTERMEDIATE": LIVE["intermediate"], "OUT": "deployments/anvil.json"})
+                       stdout=subprocess.DEVNULL, env={**os.environ, "CDS": cds, "BUILD": "test/fixtures/v1-dev.json", "LOCAL_INTERMEDIATE": LIVE["intermediate"], "LEAF": HONK, "OUT": "deployments/anvil.json"})
         yield json.loads((c / "deployments/anvil.json").read_text())
     finally:
         anvil.terminate()
@@ -86,8 +91,8 @@ def blob_text(b):
     return "attest-checkin/2:" + base64.b64encode(json.dumps(b).encode()).decode()
 
 
-def run(d, body):
-    return issueops.process(body, d, RPC, KEY)
+def run(d, body, proof_dir=None):
+    return issueops.process(body, d, RPC, KEY, proof_dir)
 
 
 def page(d):
@@ -100,9 +105,22 @@ def test_context_matches_contract(d):
     assert got == "0x" + context(d, ALICE, "gm").hex()
 
 
-def test_real_key_enrolls_then_v1_assertion_refused(d):
-    with pytest.raises(RuntimeError, match="assertion signature"):
+def test_leaf_input_gives_the_committed_proofs_public_inputs(d):
+    """blob.leaf_input feeds circuit/prepare-leaf.py the same public inputs the committed v1 proof has."""
+    b = blob.parse(make_blob(d).split("\n")[2])
+    pub = runpy.run_path(str(ROOT / "circuit/prepare-leaf.py"))["prepare"](blob.leaf_input(b))["public"]
+    raw = (ROOT / "contracts/test/fixtures/zk-v1/public_inputs").read_bytes()
+    assert [int(v) for v in pub] == [int.from_bytes(raw[i:i + 32], "big") for i in range(0, 768, 32)]
+
+
+def test_unenrolled_key_needs_a_proof(d):
+    with pytest.raises(AssertionError, match="no proof"):
         run(d, make_blob(d))
+
+
+def test_real_key_enrolls_with_proof_then_v1_assertion_refused(d):
+    with pytest.raises(RuntimeError, match="assertion signature"):
+        run(d, make_blob(d), ROOT / "contracts/test/fixtures/zk-v1")
     assert issueops.cast("call", "--rpc-url", RPC, d["verifier"], "keys(bytes32)(uint256,uint256,uint64,uint32,bool)", LIVE["kid"]).split()[-1] == "true"
 
 
