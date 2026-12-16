@@ -13,11 +13,11 @@ Rebuilding also needs Xcode 27.2 (Swift 6.4.2, macOS SDK 27.2) at `/Applications
 1. Download [`release/CheckIn-macos-arm64.zip`](release/CheckIn-macos-arm64.zip), unzip it and open `CheckIn.app` from Finder or with `open`. Started from a shell, App Attest reports itself unsupported.
 2. Optionally type graffiti (up to 64 bytes) and an address for your Mac's token, and click **Check in**. The app reads the chip's name, its chip-id and a hash of its unique chip ID (ECID) from macOS, and signs them with your graffiti and address. It makes an App Attest key only if it has none that the verifier has enrolled.
 3. The app copies the blob to the clipboard and opens a prefilled issue in this repository. Submit it from any GitHub account.
-4. A GitHub Action checks the blob, simulates and sends `enroll` (for a new key) and `checkIn` from a relayer key, comments the transactions and adds your Mac to the [check-in page](https://safehivemind.github.io/app-attest-onchain/).
+4. A GitHub Action checks the blob. For a key the verifier has not enrolled, it proves Apple's certificate checks with the Noir circuit in [`circuit/`](circuit/) and sends `enrollLeafProof`; then it simulates and sends `checkIn` from a relayer key, comments the transactions and adds your Mac to the [check-in page](https://safehivemind.github.io/app-attest-onchain/).
 
 You need no wallet to check in. If you leave the address empty, the check-in only records your Mac and graffiti; check in again later with an address to claim the token.
 
-On Base Sepolia on 16 Dec 2026, a Mac mini (M4 Pro) checked in without an address (issue #2: `enroll` 14,520,888 gas, `checkIn` 256,533 gas), then again with one, reusing its enrolled key (issue #3: `checkIn` with the mint, 323,155 gas).
+On Base Sepolia on 16 Dec 2026, a Mac mini (M4 Pro) checked in without an address (issue #4: `enrollLeafProof` 4,507,317 gas, `checkIn` 256,062 gas; proving took 2 min 14 s on the Action's runner), then again with one, reusing its enrolled key (issue #5: `checkIn` with the mint, 323,105 gas). On the earlier deployment, the same key enrolled in Solidity with `enroll` used 14,520,888 gas (issue #2).
 
 ## A build from source matches the release without an Apple account
 
@@ -45,13 +45,13 @@ open -n -W build/CheckIn.app --args --out "$PWD/blob.txt" [GRAFFITI [ADDRESS]]
 python3 tools/blob.py blob.txt 0xb4fb420570c9ae811939c8953a785ed10beeca40453a89404f36e87a12b88d90
 ```
 
-This prints the calldata for `cast send`: `enroll` goes to the verifier and `checkIn` to `MacCheckIn`.
+This prints the calldata for `cast send`: `enroll` goes to the verifier and `checkIn` to `MacCheckIn`. `enroll` checks Apple's certificates in Solidity (about 14.5M gas); to enroll with a proof instead, run `circuit/prove.sh` on `blob.leaf_input(...)` and send `blob.enroll_leaf_proof(...)`, as `tools/issueops.py` does.
 
 ## A check-in with an address mints one non-transferable token per chip
 
 <img src="docs/token-example.svg" width="160" align="right" alt="A chip die with some cores lit, labelled Apple M4 Pro">
 
-The first check-in that names an address mints the token to it; later ones for the same chip mint nothing. The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS and the graffiti of the minting check-in printed under it. The image keeps only letters, digits, spaces and plain punctuation; the event and the check-in page carry the graffiti as signed. Shown is the Mac mini's token from issue #3. Blockscout shows the image ([that token](https://base-sepolia.blockscout.com/token/0x81721697CA5a2084Fb2c1861f7b95CE251c7acA3/instance/71935828773447763812488465682414151949081200901816398244630526821890052912915)); BaseScan's Base Sepolia site lists the name and attributes but shows no NFT images, in any metadata format.
+The first check-in that names an address mints the token to it; later ones for the same chip mint nothing. The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS and the graffiti of the minting check-in printed under it. The image keeps only letters, digits, spaces and plain punctuation; the event and the check-in page carry the graffiti as signed. Shown is the Mac mini's token from issue #5. Blockscout shows the image ([that token](https://base-sepolia.blockscout.com/token/0xEa8EF2a4F6d8901B0d0404cF4f4179d203640682/instance/81753473834469629717406114286749412378479804700231818833753914473816966533160)); BaseScan's Base Sepolia site lists the name and attributes but shows no NFT images, in any metadata format.
 
 <br clear="right">
 
@@ -67,7 +67,8 @@ The first check-in that names an address mints the token to it; later ones for t
 
 - `App.swift` is the app. `compile.sh` compiles it to `build/CheckIn.app/Contents/MacOS/checkin`, `build.sh` signs, and `notarize.sh` has Apple notarize a Developer ID copy.
 - `compare.py MINE RELEASE_ZIP` applies the registry's rule in Python: an unsigned or ad hoc build is compared on its code, and a signed copy with a profile on every field.
-- `contracts/` is a Foundry project: `CDRegistry`, the verifier (`AppleAttestAnyBuildV1`), `MacCheckIn`, `script/Deploy.s.sol` and `script/Register.s.sol`. Tests use the real v1 copies and a real v1 key from the mini. The contracts come from dsmack at commit `3d5a11a` (`contracts/src/CDRegistry.sol`, `AppleAttestRegistryV1.sol`, and `app-attest/contracts/src` as `contracts/src/attest/`), with two CDRegistry changes: the bundle-file templates and `revokeBuild`.
+- `contracts/` is a Foundry project: `CDRegistry`, the verifier (`AppleAttestAnyBuildV1`), `MacCheckIn`, `script/Deploy.s.sol` and `script/Register.s.sol`. Tests use the real v1 copies and a real v1 key from the mini. The contracts come from dsmack at commit `3d5a11a` (`contracts/src/CDRegistry.sol`, `AppleAttestRegistryV1.sol`, and `app-attest/contracts/src` as `contracts/src/attest/`), with two CDRegistry changes, the bundle-file templates and `revokeBuild`, and `AppleAttestZK.sol` accepting either signing category on the proof path.
+- `circuit/` is the Noir leaf circuit, from dsmack `app-attest/circuit`: `prove.sh` proves Apple's certificate checks for one attestation, and the verifier's `enrollLeafProof` checks the proof. Its README has the gas, the public values and what it trusts.
 - `tools/cd_args.py APP` prints `setBuild`/`registerBuild` arguments for a signed .app; `tools/blob.py` turns the app's blob into calls; `tools/issueops.py` is what the Action runs.
 - `.github/` holds the issue form and the workflow, which also rebuilds the check-in page from chain state.
 - `./test.sh` runs the forge tests, the IssueOps tests on anvil, and `compare.py` on `release/approved-checkin` against the notarized release.
@@ -82,9 +83,10 @@ Approved build: the Apple Development copy of `release/approved-checkin`, CDHash
 | `setBuild` (approved build) | | `0x38381238f54f9f316a97cf80da234d8861c8639386adf2f1b63e64283ba34020` |
 | `registerBuild` (approved copy) | | `0x77b9a3d512d5df30eca84dd187d8850c6a64e461bcda7e3cf31489ad79402f75` |
 | `registerBuild` (notarized copy) | | `0xfae752caf00165998561a6628ddb2594543aa28ee24bea2c688e1aca85f6fd57` |
-| AppleAttestAnyBuildV1 (`registry` = MacCheckIn) | `0x6fC391830447bDFE7003620B354a5300b80f52b0` | `0x873ba653b7b62e1f2039e7331b0c0da67adc310e3ffb1725a9a383ca80ca0b61` |
-| MacCheckIn | `0x81721697CA5a2084Fb2c1861f7b95CE251c7acA3` | `0x048143cfe23b9aff4b75fb3402bfeb60ec78196ba69ab7126409cb2db973ffe7` |
+| AppleAttestAnyBuildV1 (`registry` = MacCheckIn, leaf verifier = HonkVerifier) | `0x5B05bb533f7f6cDC15195D83e589C00A6EAD9144` | `0xfa8dc29726db6b137b1d58267e056d2a433422e99adf1ae07d0a3cbfc1cb7d14` |
+| MacCheckIn | `0xEa8EF2a4F6d8901B0d0404cF4f4179d203640682` | `0xd1cf0c04c9372e47219a811778de42ba37e4d28a5907114719f3feb645917180` |
+| HonkVerifier for the leaf circuit, deployed 21 Oct 2026 from dsmack and reused | `0x33c3B28E4E6cD8252aB109285ED63506cd0b4751` | `0x992979098ce9015495d721a17f3401c9db5b7e24786de228928bb0f2e0671d6a` |
 
 The verifier uses the existing AppleEndorsements `0xb3263f9B42F42d0F8cCABB7014b2EE189580dd81` and its endorsement of Apple's App Attestation CA 1 (`0xb4fb4205…8d90`). The Action's relayer is `0xD7dC459Efa83D24900f21cB1d69FD743Ba71eC4e`.
 
-Earlier deployments, no longer used: the build that signed a GitHub handle, with a separate claim message (build id `0xeab70f88…6912`, MacCheckIn `0x66e93cA017D15502127070A35d895FA97FC17A72`); a build that read its deployment file from safehivemind/no-oem-experiments, approved in the same CDRegistry (build id `0x5a74d63a…1b12`, MacCheckIn `0x4Fd29e3d07A1A21F41602d333BD347A85A05687A`); and the first version without `revokeBuild`, under the name Guestbook (CDRegistry `0x7E033A054E02eB1393EBC83ADa9698d8232A38E1`, Guestbook `0x2bcC9fD3b0BC2F04712b7f1319A7cb9C28AEA844`).
+Earlier deployments, no longer used: the same build with a verifier that enrolled only in Solidity (verifier `0x6fC391830447bDFE7003620B354a5300b80f52b0`, MacCheckIn `0x81721697CA5a2084Fb2c1861f7b95CE251c7acA3`, issues #2 and #3); the build that signed a GitHub handle, with a separate claim message (build id `0xeab70f88…6912`, MacCheckIn `0x66e93cA017D15502127070A35d895FA97FC17A72`); a build that read its deployment file from safehivemind/no-oem-experiments, approved in the same CDRegistry (build id `0x5a74d63a…1b12`, MacCheckIn `0x4Fd29e3d07A1A21F41602d333BD347A85A05687A`); and the first version without `revokeBuild`, under the name Guestbook (CDRegistry `0x7E033A054E02eB1393EBC83ADa9698d8232A38E1`, Guestbook `0x2bcC9fD3b0BC2F04712b7f1319A7cb9C28AEA844`).

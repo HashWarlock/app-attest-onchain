@@ -26,6 +26,10 @@ Apple's App Attestation root is compiled into the verifier, and `AppleEndorsemen
 
 Apple does not decide which build counts. The contracts would accept a copy of the approved build signed by any team Apple has issued a certificate to.
 
+## The proof path adds the circuit and its setup to what is trusted
+
+The relay enrolls new keys with `enrollLeafProof`, which accepts a Noir proof of the leaf certificate checks instead of running them in Solidity ([circuit/](../circuit/)). A key enrolled that way is trusted only as far as the circuit checks what `enroll` checks, the Honk verifier at `0x33c3B28E4E6cD8252aB109285ED63506cd0b4751` is the one generated for that circuit, and Aztec's universal setup (the Ignition ceremony) destroyed its secret. `ZkEnrollTest` enrolls the same real key both ways and gets the same key ID, and edited proofs or public values are refused, but the circuit has not been audited. The Solidity `enroll` stays on the same verifier for anyone who would rather pay the gas than trust the circuit.
+
 ## The registry's owner can switch the check-in off but cannot change what it accepts
 
 `CDRegistry` has one owner key, ours. It can call `setBuild` to approve another build and `revokeBuild` to withdraw one. `MacCheckIn` has no owner, no admin function and no upgrade path, and pins one build ID in its constructor. A new `setBuild` does not move it: copies of the pinned build still register and still check in. `revokeBuild` on the pinned build stops new copies registering, stops the verifier enrolling their keys and makes `MacCheckIn` refuse their check-ins, so the owner can switch the check-in off. There is no build for it to fall back to, so revoking cannot make it accept other code.
