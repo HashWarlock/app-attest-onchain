@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1015" viewBox="0 0 1200 1015" role="img" aria-labelledby="title desc">
+  <title id="title">Apple’s certificate binds authData, whose CDHash fixes the CodeDirectory</title>
+  <desc id="desc">The App Attest evidence of one capture. Apple’s root signs CA 1, endorsed on chain, which signs a 3-day leaf certificate. The leaf carries the P-256 key and a nonce, the hash of authData and the client data hash. authData carries the App ID hash, the key id, the key and the CDHash; every assertion carries the CDHash again. The CDHash is the SHA-256 of the CodeDirectory, whose header, special-slot hashes and code-page hashes the registry pins, templates or leaves free.</desc>
+  <rect width="1200" height="1015" fill="white" />
+  <text x="40" y="50" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="24" font-weight="650">Apple’s certificate binds authData, whose CDHash fixes the CodeDirectory</text>
+  <text x="40" y="80" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="17">One capture: the notarized v5 CheckIn.app on the Mac mini, key 4695a024…, 15 Dec 2026</text>
+  <text x="40" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20" font-weight="650">Certificate chain</text>
+  <text x="345" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20" font-weight="650">authData and assertion</text>
+  <text x="640" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20" font-weight="650">CDHash and header</text>
+  <text x="915" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20" font-weight="650">Slot hashes</text>
+  <rect x="40" y="145" width="280" height="72" rx="12" fill="#f3eefa" stroke="#a79abc" stroke-width="1.5" />
+  <text x="54" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="17" font-weight="600">App Attestation Root CA</text>
+  <text x="54" y="197" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">P-384 key in the contract</text>
+  <path d="M80 217 V255" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <polyline points="75,247 80,255 85,247" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <text x="94" y="242" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">signs</text>
+  <rect x="40" y="255" width="280" height="95" rx="12" fill="#f3eefa" stroke="#a79abc" stroke-width="1.5" />
+  <text x="54" y="282" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="17" font-weight="600">App Attestation CA 1</text>
+  <text x="54" y="306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">endorsed once on chain</text>
+  <text x="54" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">Mar 2020 to Mar 2030</text>
+  <path d="M80 350 V388" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <polyline points="75,380 80,388 85,380" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <text x="94" y="375" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">signs</text>
+  <rect x="40" y="388" width="280" height="472" rx="12" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="54" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="17" font-weight="600">Leaf certificate</text>
+  <text x="54" y="440" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">15 to 18 Dec 2026 (3 days)</text>
+  <rect x="52" y="456" width="256" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="64" y="477" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">8.2 nonce d84e2dc7…</text>
+  <text x="64" y="498" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">hash of authData, client data</text>
+  <rect x="52" y="518" width="256" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="64" y="539" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">P-256 key</text>
+  <text x="64" y="560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">x 8089c083…, y be94826c…</text>
+  <rect x="52" y="580" width="256" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="64" y="601" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">8.6 key ACL (72 B)</text>
+  <text x="64" y="622" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">equal to the macOS ACL</text>
+  <rect x="52" y="642" width="256" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="64" y="663" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">EKU, key usage, CA:false</text>
+  <text x="64" y="684" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">fixed bytes</text>
+  <rect x="52" y="704" width="256" height="52" rx="7" fill="white" stroke="#9aaab0" stroke-width="1.5" stroke-dasharray="5 4" />
+  <text x="64" y="725" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="16">8.5 App ID</text>
+  <text x="64" y="746" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">DC9JH5DRMY.dev.dsmack…</text>
+  <rect x="52" y="766" width="256" height="52" rx="7" fill="white" stroke="#9aaab0" stroke-width="1.5" stroke-dasharray="5 4" />
+  <text x="64" y="787" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="16">8.7 OS strings</text>
+  <text x="64" y="808" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">27.0, 26A428, macosx</text>
+  <rect x="345" y="145" width="270" height="450" rx="12" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="359" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="17" font-weight="600">authData at enrollment</text>
+  <text x="359" y="196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">280 bytes</text>
+  <rect x="357" y="210" width="246" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="231" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">rpIdHash 90a07dc6…</text>
+  <text x="369" y="252" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">sha256 of the App ID</text>
+  <rect x="357" y="270" width="246" height="34" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="293.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">flags 0xc0, counter 0</text>
+  <rect x="357" y="312" width="246" height="34" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="335.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">AAGUID “appattest”</text>
+  <rect x="357" y="354" width="246" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="375" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">credential id 4695a024…</text>
+  <text x="369" y="396" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">sha256 of the leaf key</text>
+  <rect x="357" y="414" width="246" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="435" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">COSE key</text>
+  <text x="369" y="456" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">equal to the leaf key</text>
+  <rect x="357" y="474" width="246" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="495" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">CDHash 6ca9a2b1…</text>
+  <text x="369" y="516" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">in the extension map</text>
+  <rect x="357" y="534" width="246" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="555" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">hash type 2, category 6</text>
+  <text x="369" y="576" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">SHA-256; Developer ID</text>
+  <rect x="345" y="610" width="270" height="250" rx="12" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="359" y="637" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="17" font-weight="600">Assertion, issue #5</text>
+  <text x="359" y="661" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">153-byte authData, signature</text>
+  <rect x="357" y="675" width="246" height="34" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="698.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">rpIdHash 90a07dc6…</text>
+  <rect x="357" y="717" width="246" height="34" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="740.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">counter 4, must rise</text>
+  <rect x="357" y="759" width="246" height="34" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="782.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">CDHash 6ca9a2b1…</text>
+  <rect x="357" y="801" width="246" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="369" y="822" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">signed by the leaf key</text>
+  <text x="369" y="843" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">over authData ‖ check-in hash</text>
+  <path d="M308 482 H328 V178 H345" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <polyline points="337,173 345,178 337,183" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <path d="M308 544 H337 V380 H357" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <polyline points="349,375 357,380 349,385" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <path d="M337 544 V827 H357" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <polyline points="349,822 357,827 349,832" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <rect x="640" y="145" width="245" height="118" rx="12" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="654" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="17" font-weight="600">CDHash</text>
+  <text x="654" y="196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="15">sha256(CodeDirectory)</text>
+  <text x="654" y="220" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="15">6ca9a2b1…7cc8e501, 32 B</text>
+  <text x="654" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">Apple’s lists use the first 20 B</text>
+  <path d="M603 500 H630 V204 H640" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <polyline points="632,199 640,204 632,209" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <path d="M603 776 H630 V204" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <path d="M680 263 V300" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <polyline points="675,292 680,300 685,292" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <text x="694" y="288" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">hash of</text>
+  <rect x="640" y="300" width="245" height="560" rx="12" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="654" y="327" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="17" font-weight="600">CodeDirectory header</text>
+  <text x="654" y="351" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">703 bytes, version 0x20500</text>
+  <rect x="652" y="366" width="221" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="664" y="387" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">flags 0x10000</text>
+  <text x="664" y="408" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">hardened runtime</text>
+  <rect x="652" y="425" width="221" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="664" y="446" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">SHA-256, 16 KiB pages</text>
+  <text x="664" y="467" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">hashSize 32, hashType 2</text>
+  <rect x="652" y="484" width="221" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="664" y="505" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">codeLimit 177,600</text>
+  <text x="664" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">11 code slots</text>
+  <rect x="652" y="543" width="221" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="664" y="564" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">execSeg limit 0x14000</text>
+  <text x="664" y="585" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">flags 0x1, base 0</text>
+  <rect x="652" y="602" width="221" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="664" y="623" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">runtime 27.2.0</text>
+  <text x="664" y="644" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">platform, spares 0</text>
+  <rect x="652" y="661" width="221" height="52" rx="7" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="664" y="682" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="16">identifier</text>
+  <text x="664" y="703" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">dev.dsmack.provider</text>
+  <rect x="652" y="720" width="221" height="52" rx="7" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="664" y="741" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="16">team ID</text>
+  <text x="664" y="762" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">DC9JH5DRMY</text>
+  <rect x="652" y="779" width="221" height="52" rx="7" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="664" y="800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="16">offsets, slot count</text>
+  <text x="664" y="821" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">nSpecialSlots 7 (at least 7)</text>
+  <path d="M885 570 H897 V170 H915" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <polyline points="907,165 915,170 907,175" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <path d="M897 570 V700 H915" fill="none" stroke="#73858c" stroke-width="1.7" stroke-linejoin="round" />
+  <polyline points="907,695 915,700 907,705" fill="none" stroke="#73858c" stroke-width="1.7" />
+  <rect x="915" y="145" width="245" height="470" rx="12" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="929" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="17" font-weight="600">Special slots</text>
+  <rect x="927" y="187" width="221" height="52" rx="7" fill="white" stroke="#50978a" stroke-width="1.5" />
+  <text x="939" y="208" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">−1 Info.plist</text>
+  <text x="939" y="229" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">e06ec229…, template</text>
+  <rect x="927" y="247" width="221" height="52" rx="7" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="939" y="268" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="16">−2 requirements</text>
+  <text x="939" y="289" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">f6e01c96…</text>
+  <rect x="927" y="307" width="221" height="52" rx="7" fill="white" stroke="#50978a" stroke-width="1.5" />
+  <text x="939" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">−3 CodeResources</text>
+  <text x="939" y="349" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">3b1f8f43…, template</text>
+  <rect x="927" y="367" width="221" height="52" rx="7" fill="white" stroke="#9aaab0" stroke-width="1.5" stroke-dasharray="5 4" />
+  <text x="939" y="388" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="16">−4 application-specific</text>
+  <text x="939" y="409" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">zero</text>
+  <rect x="927" y="427" width="221" height="52" rx="7" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="939" y="448" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="16">−5 XML entitlements</text>
+  <text x="939" y="469" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">0e9f6ab9…</text>
+  <rect x="927" y="487" width="221" height="52" rx="7" fill="white" stroke="#9aaab0" stroke-width="1.5" stroke-dasharray="5 4" />
+  <text x="939" y="508" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="16">−6</text>
+  <text x="939" y="529" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">zero</text>
+  <rect x="927" y="547" width="221" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="939" y="568" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">−7 DER entitlements</text>
+  <text x="939" y="589" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">f1294271…, identity free</text>
+  <rect x="915" y="650" width="245" height="210" rx="12" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="929" y="677" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="17" font-weight="600">Code pages</text>
+  <text x="929" y="701" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">11 × 16 KiB, last 13,760 B</text>
+  <rect x="927" y="716" width="221" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="939" y="737" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">page 0 6a89a89f…</text>
+  <text x="939" y="758" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">3 size fields masked</text>
+  <rect x="927" y="776" width="221" height="52" rx="7" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="939" y="797" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#246d64" font-size="16" font-weight="600">pages 1–10</text>
+  <text x="939" y="818" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">page 1: 0c329249…</text>
+  <rect x="40" y="895" width="34" height="24" rx="6" fill="#def2ec" stroke="#50978a" stroke-width="1.5" />
+  <text x="86" y="913" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="16">checked or pinned</text>
+  <rect x="325" y="895" width="34" height="24" rx="6" fill="white" stroke="#50978a" stroke-width="1.5" />
+  <text x="371" y="913" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="16">pinned by template</text>
+  <rect x="610" y="895" width="34" height="24" rx="6" fill="#f3f6f7" stroke="#9aaab0" stroke-width="1.5" />
+  <text x="656" y="913" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="16">free: the signer’s value</text>
+  <rect x="895" y="895" width="34" height="24" rx="6" fill="white" stroke="#9aaab0" stroke-width="1.5" stroke-dasharray="5 4" />
+  <text x="941" y="913" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="16">present, not read</text>
+  <text x="40" y="960" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">Purple: Apple’s certificate authorities. 8.2, 8.5, 8.6 and 8.7 are Apple extensions 1.2.840.113635.100.8.x.</text>
+  <text x="40" y="985" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="15">Values from tools/anatomy.py on contracts/test/fixtures/v5-*.json; docs/evidence.md names the function that checks each one.</text>
+</svg>

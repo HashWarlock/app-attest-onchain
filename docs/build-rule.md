@@ -1,6 +1,6 @@
 # Which parts of a re-signed copy the registry pins, and why the rest cannot change the program
 
-`CDRegistry` admits a copy of the approved build signed by any Apple team, without the owner's involvement. This page says what it compares, what it leaves free, and the evidence that the free parts cannot change what the copy does. `tools/cd_args.py` extracts the inputs from a signed app, `compare.py` applies the same rule in Python, and `contracts/test/CDRegistry.t.sol` tests it on real copies.
+`CDRegistry` admits a copy of the approved build signed by any Apple team, without the owner's involvement. This page says what it compares, what it leaves free, and the evidence that the free parts cannot change what the copy does. `tools/cd_args.py` extracts the inputs from a signed app, `compare.py` applies the same rule in Python, and `contracts/test/CDRegistry.t.sol` tests it on real copies. [evidence.md](evidence.md) lists every field of the notarized release's CodeDirectory with its value and whether the registry pins it.
 
 ## Apple's attestation covers the CodeDirectory hash, which commits to the code
 

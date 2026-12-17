@@ -63,6 +63,7 @@ The first check-in that names an address mints the token to it; later ones for t
 `setBuild` measures the approved build and `registerBuild` admits any copy with the same code pages, masked page zero, execution-relevant CodeDirectory header and entitlements, and with Info.plist and the resource seal equal to the approved ones except for the signer's bundle ID and profile hash. `MacCheckIn` has no owner and pins one build ID; the registry's owner can revoke that build, which switches the check-in off, but cannot make it accept other code. Apple is trusted for the attestation, and signers' teams are trusted for nothing. A key enrolled with `enrollLeafProof` also depends on the Noir circuit and the proof system's setup ([threat model](docs/threat-model.md#the-proof-path-adds-the-circuit-and-its-setup-to-what-is-trusted)).
 
 - [docs/build-rule.md](docs/build-rule.md): the fields the registry pins and leaves free, and the evidence that re-signing changes only the free ones.
+- [docs/evidence.md](docs/evidence.md): one real capture taken apart, from Apple's certificates through authData and an assertion to the CodeDirectory, with the function that checks each field.
 - [docs/threat-model.md](docs/threat-model.md): what Apple, the registry's owner, the relay, a re-signer and whoever holds the Mac can each do to a check-in.
 - [docs/erc733.md](docs/erc733.md): this repository as an [ERC-733](https://draft.erc733.org) attestation-layer instance for Apple App Attest, with the Stage 1 requirements one at a time.
 
