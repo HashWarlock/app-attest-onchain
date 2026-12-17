@@ -11,9 +11,13 @@ from tempfile import TemporaryDirectory
 from eth_abi import encode
 
 import blob
+import forge_cache
 
 CONTRACTS = Path(__file__).resolve().parents[1] / "contracts"
 DEPLOYMENT = Path("deployments/base-sepolia.json")
+CACHE = CONTRACTS.parent / ".home/verifier-build.zip"
+FIXTURES = ("v5-capture.json", "v5-dev.json", "v5-notarized.json", "v6-dev.json", "v6-notarized.json",
+            "zk-honk-runtime.hex", "zk-transcriptlib-runtime.hex")
 
 
 def prepare(path, challenge=None):
@@ -37,14 +41,26 @@ def verify(data):
     # temporary project also excludes .env, existing deployments and Forge caches.
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
-        for directory in ("src", "lib/forge-std/src", "test/fixtures"):
+        for directory in ("src", "lib/forge-std/src"):
             shutil.copytree(CONTRACTS / directory, root / directory)
-        (root / "deployments").mkdir()
-        for name in ("foundry.toml", DEPLOYMENT, "test/ZkFixture.sol", "test/P256Verifier.sol", "test/LocalRelease.t.sol"):
+        (root / "test").mkdir()
+        for name in ("foundry.toml", "test/ZkFixture.sol", "test/P256Verifier.sol", "test/LocalRelease.t.sol"):
             shutil.copyfile(CONTRACTS / name, root / name)
-        (root / "test/fixtures/private.bin").write_bytes(data)
         env = {k: os.environ[k] for k in ("HOME", "PATH", "FOUNDRY_SOLC") if k in os.environ}
         env["FOUNDRY_HARDFORK"] = "prague"
+        # The home launcher supplies the verified compiler. Standalone invocations
+        # with auto-detected solc retain the uncached path.
+        if env.get("FOUNDRY_SOLC"):
+            env["HOME"] = str(root)
+            forge_cache.warm_build(root, env, CACHE)
+
+        (root / "deployments").mkdir()
+        shutil.copyfile(CONTRACTS / DEPLOYMENT, root / DEPLOYMENT)
+        fixtures = root / "test/fixtures"
+        fixtures.mkdir()
+        for name in FIXTURES:
+            shutil.copyfile(CONTRACTS / "test/fixtures" / name, fixtures / name)
+        (fixtures / "private.bin").write_bytes(data)
         run = subprocess.run(
             ["forge", "test", "--offline", "--json", "--match-test", "test_privateCapture"],
             cwd=root, env=env, capture_output=True,

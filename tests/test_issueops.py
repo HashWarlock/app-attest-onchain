@@ -30,14 +30,34 @@ _, LIVE_AUTH, r, s = decode(["bytes32", "bytes", "uint256", "uint256"], bytes.fr
 LIVE_ASSERTION = cbor2.dumps({"signature": encode_dss_signature(r, s), "authenticatorData": LIVE_AUTH})
 
 
+def wait_for_anvil(anvil, timeout=10):
+    """Require a responsive local chain before installing code or broadcasting fixtures."""
+    deadline = time.monotonic() + timeout
+    while anvil.poll() is None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            pytest.fail(f"Anvil did not respond at {RPC} within {timeout}s.")
+        try:
+            chain = subprocess.check_output(
+                ["cast", "chain-id", "--rpc-url", RPC], text=True, stderr=subprocess.DEVNULL,
+                timeout=min(1, remaining),
+            ).strip()
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            time.sleep(max(0, min(0.05, deadline - time.monotonic())))
+            continue
+        if chain != "31337":
+            pytest.fail(f"Expected Anvil chain 31337 at {RPC}, got {chain!r}.")
+        if anvil.poll() is None:
+            return
+    pytest.fail(f"Anvil exited with status {anvil.returncode}. Check that {RPC} is free.")
+
+
 @pytest.fixture(scope="module")
 def d():
     anvil = subprocess.Popen(["anvil", "--host", "127.0.0.1", "--port", "18547", "--timestamp", str(LIVE["at"]), "--disable-code-size-limit", "--gas-limit", "100000000", "--hardfork", "osaka"],
                              stdout=subprocess.DEVNULL)
     try:
-        time.sleep(1.5)
-        if anvil.poll() is not None:
-            pytest.fail("Anvil did not start. Check that 127.0.0.1:18547 is free.")
+        wait_for_anvil(anvil)
         c = ROOT / "contracts"
         # Base has the P-256 precompile (RIP-7212) at 0x100; anvil gets the same verifier the forge tests etch there.
         code = subprocess.run(["forge", "inspect", "P256Verifier", "deployedBytecode"], cwd=c, check=True, capture_output=True, text=True).stdout.strip()

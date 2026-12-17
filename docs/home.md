@@ -19,7 +19,7 @@ mise run test
 
 Setup downloads Python 3.12.14 via mise, hash-locked wheels from PyPI, Foundry 1.11.0, jq 1.8.1 and solc 0.8.21. The launcher checks the [Hashstack file pins](../product.json) and the release fixtures. Tools go in .home/ and the Python environment is isolated. No wallet, relayer secret, paid developer account, Hashstack installation or Noir toolchain is needed for these commands. If the exact Python version is already available, `python3 home/lab.py ACTION` also works for setup, test, rebuild and attest.
 
-The test task runs test.sh. Expect a passing Forge suite with **one intentional skip** for the live capture, passing pytest tests, and a final **MATCH** for code limit, page hashes and masked first page. This comparison alone excludes signature fields. The launcher separately extracts the notarized bundle and checks the registry inputs including its seal. The test uses real historical evidence, pre-generated proofs and simulated keys. It sends test transactions only to disposable Anvil at 127.0.0.1:18547. Leave the port free and run one suite at a time. For a disconnected rerun after setup, use `mise exec -- python3 home/lab.py test` with external networking disabled and loopback available. The launcher does not install a firewall.
+The test task runs test.sh. Expect a passing Forge suite with **one intentional skip** for the live capture, passing pytest tests, and a final **MATCH** for code limit, page hashes and masked first page. This comparison alone excludes signature fields. The launcher separately extracts the notarized bundle and checks the registry inputs including its seal. The test uses real historical evidence, pre-generated proofs and simulated keys. It sends test transactions only to disposable Anvil at 127.0.0.1:18547. Leave the port free and run one suite at a time. Setup waits up to ten seconds for Anvil to report chain ID 31337 and stops if another chain responds. For a disconnected rerun after setup, use `mise exec -- python3 home/lab.py test` with external networking disabled and loopback available. The launcher does not install a firewall.
 
 ## 2. Reproduce the executable on Apple silicon
 
@@ -44,6 +44,12 @@ mise run attest
 The launcher checks the ZIP pin, verifies the extracted app with codesign and Gatekeeper, then uses Launch Services with --out. **Leave the UI alone.** The normal Check in button copies a blob and opens a public issue URL. The lab supplies a fresh 128-bit random challenge as graffiti and no recipient. It verifies that challenge and a zero address, enrolls the key using the production Solidity checks in a disposable EVM, verifies both assertions against the exact v6 release and rejects a second check-in. The challenge binds the check-in only. The member proof is not a fresh authenticated session.
 
 Expect **Verified locally**. No chain state is read by the local verifier. It allows a still-valid v5 or v6 notarized enrollment and requires v6 on both assertions. The v6 release CDHash is `0x7faf21972e60a8bf2f8db9d557b67631e314a2836aec7bb23928fa8832c86133`. The app process exits, losing the private launch key. Temporary evidence is removed on normal exit. This is ordinary file cleanup with no secure-erasure guarantee.
+
+### Repeat a local verification
+
+The first verification builds the Solidity verifier offline. Subsequent runs reuse compiler outputs from `.home/verifier-build.zip`. The cache is local to this checkout. Keep it in a trusted directory and discard the file to force a clean build. Changes to Solidity sources, the vendored library, compiler settings, Forge or solc invalidate it automatically.
+
+Every run verifies the signed evidence again in an empty EVM. The launcher finishes writing the build cache before it copies fixtures or evidence into the temporary project. A cache hit cannot establish freshness for an archived capture.
 
 ## If something fails
 

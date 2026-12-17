@@ -2,12 +2,12 @@
   "meta": {
     "id": "apple-private-compute",
     "status": "prototype",
-    "lastGenerated": "2026-12-17T18:49:28.547Z",
+    "lastGenerated": "2026-12-17T22:48:34.210Z",
     "sources": [
       "https://github.com/safehivemind/app-attest-onchain/tree/302563a8f484def7b3bee967fb2a838d16608bbd",
       "Hashstack f005d8bb2f331561d0a15433903f7bc80e885e02"
     ],
-    "digest": "sha256:27260ba5fdedf5f9e9a206177c27baed7aaa801f330244a45e7710522a632cb9"
+    "digest": "sha256:fa2f69a02ca78bf18eb02b85f27edbd98bf7c83d0f365ea6f6c759aca05ebc8a"
   },
   "identity": {
     "name": "Apple private compute lab",
