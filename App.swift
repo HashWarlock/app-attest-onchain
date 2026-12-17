@@ -7,9 +7,13 @@ import IOKit
 // CheckIn: signs optional graffiti and an optional address for this Mac's token with this app's App Attest key, puts
 // the blob on the clipboard and opens the check-in issue form. The app signs only that message, over values it reads
 // itself: chip (macOS's CPU name), chipId and device = sha256(DEVICE ‖ contract ‖ ECID); the ECID never leaves it.
+// It also signs this launch's member key, a P-256 key made in memory and never stored: the App Attest key belongs to the
+// app ID, so any program under that ID can use it, and only a key that dies with this process is tied to this code.
 let deploymentURL = URL(string: "https://raw.githubusercontent.com/safehivemind/app-attest-onchain/main/contracts/deployments/base-sepolia.json")!
 let rpcURL = URL(string: "https://sepolia.base.org")!
 let issueURL = "https://github.com/safehivemind/app-attest-onchain/issues/new?template=checkin.yml&blob="
+
+let memberKey = P256.KeyAgreement.PrivateKey()
 
 struct Failure: Error, CustomStringConvertible { let description: String }
 func need(_ ok: Bool, _ what: String) throws { if !ok { throw Failure(description: what) } }
@@ -112,6 +116,9 @@ func checkIn(graffiti: String, to: String) async throws -> String {
     let context = sha(Data("app-attest-onchain/checkin/2".utf8), chain, contract, recipient, chip, chipId, device, Data(graffiti.utf8))
     blob.merge(["chainid": String(chainId), "contract": hex(contract), "to": hex(recipient), "graffiti": graffiti, "chip": hex(chip), "chipId": hex(chipId),
                 "device": hex(device), "checkin": try await DCAppAttestService.shared.generateAssertion(blob["keyId"]!, clientDataHash: context).base64EncodedString()]) { $1 }
+    let member = Data("app-attest-onchain/member/1".utf8) + chain + memberKey.publicKey.x963Representation
+    blob.merge(["memberKey": hex(memberKey.publicKey.x963Representation),
+                "member": try await DCAppAttestService.shared.generateAssertion(blob["keyId"]!, clientDataHash: sha(member)).base64EncodedString()]) { $1 }
     return "attest-checkin/2:" + (try JSONSerialization.data(withJSONObject: blob, options: .sortedKeys)).base64EncodedString()
 }
 

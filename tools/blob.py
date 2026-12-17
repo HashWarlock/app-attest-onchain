@@ -1,8 +1,8 @@
 """The app's blob and the contract calls it makes.
 
 blob = "attest-checkin/2:" + base64(JSON) with keys chainid, contract, to (zero address if none), graffiti, chip,
-chipId, device, keyId, and base64 fields cert (the attestation's leaf certificate), authData and clientData (what
-enroll checks; the intermediate is endorsed on chain and the receipt is not sent) and checkin (CBOR assertion).
+chipId, device, keyId, memberKey (this launch's in-memory P-256 key, 0x04 || x || y), and base64 fields cert (the attestation's leaf certificate), authData and clientData (what
+enroll checks; the intermediate is endorsed on chain and the receipt is not sent), checkin and member (CBOR assertions; member signs sha256("app-attest-onchain/member/1" || chainid || memberKey)).
 
 python3 tools/blob.py BLOB_FILE INTERMEDIATE_ID   ->  JSON {blob fields..., enroll, checkIn} as 0x calldata
 enroll checks Apple's certificates in Solidity; enroll_leaf_proof takes a proof of the same checks from circuit/prove.sh.
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import cbor2
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
-from eth_abi import encode
+from eth_abi import decode, encode
 from eth_utils import keccak
 
 PREFIX = "attest-checkin/2:"
@@ -44,6 +44,12 @@ def calls(b, intermediate_id):
            "checkIn": call("checkIn(address,bytes32,uint32,bytes32,string,bytes)", ["address", "bytes32", "uint32", "bytes32", "string", "bytes"],
                            [b["to"], x("chip"), int(b["chipId"], 16), x("device"), b["graffiti"], proof(kid, d("checkin"))])}
     return out
+
+
+def member_proof(b):
+    """AppAttestIVerifier's proof: the member assertion with the key it signs."""
+    return "0x" + encode(["bytes32", "bytes", "uint256", "uint256", "bytes"], list(decode(["bytes32", "bytes", "uint256", "uint256"],
+        proof(base64.b64decode(b["keyId"]), base64.b64decode(b["member"])))) + [bytes.fromhex(b["memberKey"][2:])]).hex()
 
 
 def leaf_input(b):

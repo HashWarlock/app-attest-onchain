@@ -54,6 +54,8 @@ Each run, the app fetches `contracts/deployments/base-sepolia.json` from this re
 
 The App Attest key belongs to the app ID on that Mac, not to one executable. A different program signed under the same app ID can use the key, but its assertions carry its own CDHash, which the registry does not map to the approved build. This was tested on a Mac and an iPhone: the replacement produced a valid assertion under the old key, and the assertion named the new code ([Mac results](https://github.com/safehivemind/no-oem-experiments/tree/main/attestation-browsers/macos-app-attest), [iPhone results](https://github.com/safehivemind/no-oem-experiments/tree/main/data/ios)). So `MacCheckIn` checks the CDHash on every assertion, not only at enrollment.
 
+For the same reason the App Attest key is never handed to anything that trusts a key after one check. Whoever signs a copy controls its app ID, so they could run the approved build once, then swap in their own program and keep using the key. `AppAttestIVerifier` returns instead the key the app made in memory at launch and signed in an assertion naming the approved build. A swapped program cannot read the old process's memory, and a key it makes is signed in an assertion with its own CDHash. The launch key dies with the process: the app does not store it, because a Keychain item is readable by any program in the signer's access group.
+
 ## What the attestation does not cover
 
 - macOS itself. App Attest names the OS version and build in Apple's certificate and, on a Mac, ties the key to Full Security and SIP; it does not measure the kernel. With root on the Mac, SIP and the hardened runtime are what keep a debugger out of the app.
