@@ -95,8 +95,9 @@ def run(d, body, proof_dir=None):
     return issueops.process(body, d, RPC, KEY, proof_dir)
 
 
-def page(d):
-    return issueops.render(d, RPC, "https://example.invalid", "https://nft.invalid")
+def token(d):
+    raw = issueops.cast("call", "--rpc-url", RPC, d["checkin"], "tokenURI(uint256)", str(int.from_bytes(DEVICE, "big")))
+    return json.loads(decode(["string"], bytes.fromhex(raw[2:]))[0].split(",", 1)[1])
 
 
 def test_context_matches_contract(d):
@@ -127,14 +128,12 @@ def test_real_key_enrolls_with_proof_then_v1_assertion_refused(d):
 def test_tag_then_claim(d):
     k = SoftKey(d)
     assert set(run(d, make_blob(d, soft=k, graffiti="<b>gm</b>"))) == {"checkIn"}
-    p = page(d)
-    assert "&lt;b&gt;gm&lt;/b&gt;" in p and "<b>gm" not in p and "Apple M4 Pro" in p and "nft.invalid" not in p
-    assert '<img src="data:image/svg+xml;base64,' in p
+    t = token(d)
+    assert "Apple M4 Pro" in t["name"] and t["image"].startswith("data:image/svg+xml;base64,")
     with pytest.raises(RuntimeError, match="no token"):
         issueops.cast("call", "--rpc-url", RPC, d["checkin"], "ownerOf(uint256)(address)", str(int.from_bytes(DEVICE, "big")))
     run(d, make_blob(d, soft=k, graffiti="mine", to=ALICE))
     assert issueops.cast("call", "--rpc-url", RPC, d["checkin"], "ownerOf(uint256)(address)", str(int.from_bytes(DEVICE, "big"))) == ALICE
-    assert "https://nft.invalid/token/" in page(d)
 
 
 def test_edited_address_refused(d):
@@ -165,5 +164,3 @@ def test_workflow_commands(d, tmp_path):
     comment = subprocess.run(["jq", "-r", "--arg", "e", "https://x", '"Checked on chain:\\n" + ([to_entries[] | "- \\(.key): \\($e)/tx/\\(.value)"] | join("\\n"))',
                               str(tmp_path / "txs.json")], capture_output=True, text=True, check=True).stdout
     assert comment.startswith("Checked on chain:\n- checkIn: https://x/tx/0x")
-    page = subprocess.run(["python3", str(ROOT / "tools/issueops.py"), "render", str(dep), RPC, "https://x", "https://y"], capture_output=True, text=True, check=True).stdout
-    assert "hello" in page

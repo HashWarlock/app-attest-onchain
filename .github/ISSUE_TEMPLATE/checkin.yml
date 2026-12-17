@@ -1,5 +1,5 @@
 name: Check in a Mac
-description: Paste the blob the check-in app copied. An Action checks it on Base Sepolia and adds your Mac to the check-in page.
+description: Paste the blob the check-in app copied. An Action checks it on Base Sepolia.
 title: "Check-in"
 labels: ["checkin"]
 body:

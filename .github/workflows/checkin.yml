@@ -1,23 +1,19 @@
 # A check-in issue: prove a new key's attestation with the leaf circuit (a step without the relayer key), then
 # simulate and send enrollLeafProof (new keys only) and checkIn from the relayer key,
-# comment the transactions, close the issue, and rebuild the check-in page from chain events (also run by hand: page only).
+# comment the transactions and close the issue.
 name: check-in
 on:
   issues:
     types: [opened]
-  workflow_dispatch:
 permissions:
   contents: read
   issues: write
-  pages: write
-  id-token: write
 concurrency:
   group: relayer
   cancel-in-progress: false
 env:
   RPC: https://sepolia.base.org
   EXPLORER: https://sepolia.basescan.org
-  NFT_EXPLORER: https://base-sepolia.blockscout.com
   DEPLOYMENT: contracts/deployments/base-sepolia.json
 jobs:
   checkin:
@@ -58,18 +54,3 @@ jobs:
           { echo 'Refused:'; echo '```'; tail -n 1 err.txt | cut -c1-500; echo '```'; } > comment.md
           gh issue comment "$N" -R "$GITHUB_REPOSITORY" -F comment.md
           gh issue close "$N" -R "$GITHUB_REPOSITORY" --reason "not planned"
-  pages:
-    needs: checkin
-    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.checkin.result == 'success') }}
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-    steps:
-      - uses: actions/checkout@v4
-      - uses: foundry-rs/foundry-toolchain@v1
-      - run: pip install cbor2 eth-abi eth-utils "eth-hash[pycryptodome]" cryptography
-      - run: mkdir site && python3 tools/issueops.py render "$DEPLOYMENT" "$RPC" "$EXPLORER" "$NFT_EXPLORER" > site/index.html && cp "$DEPLOYMENT" site/deployment.json
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - uses: actions/deploy-pages@v4
