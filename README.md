@@ -16,7 +16,7 @@ The app runs on an Apple-silicon Mac on macOS 27 with Full Security.
 
 A GitHub Action then checks the blob. For a key the verifier has not enrolled, it proves Apple's certificate checks with the Noir circuit in [`circuit/`](circuit/) and sends `enrollLeafProof`; then it simulates and sends `checkIn` from a relayer key, comments the transactions and adds your Mac to the [check-in page](https://safehivemind.github.io/app-attest-onchain/). You need no wallet to check in. If you leave the address empty, the check-in only records your Mac and graffiti; check in again later with an address to claim the token.
 
-On Base Sepolia on 16 Dec 2026, a Mac mini (M4 Pro) checked in without an address (issue #4: `enrollLeafProof` 4,507,317 gas, `checkIn` 256,062 gas; proving took 2 min 14 s on the Action's runner), then again with one, reusing its enrolled key (issue #5: `checkIn` with the mint, 323,105 gas). On the earlier deployment, the same key enrolled in Solidity with `enroll` used 14,520,888 gas (issue #2). [circuit/README.md](circuit/README.md) says what the proof covers and what proving needs.
+On Base Sepolia on 16 Dec 2026, on the deployment before the current one, a Mac mini (M4 Pro) checked in without an address (issue #4: `enrollLeafProof` 4,507,317 gas, `checkIn` 256,062 gas; proving took 2 min 14 s on the Action's runner), then again with one, reusing its enrolled key (issue #5: `checkIn` with the mint, 323,105 gas). On the deployment before that, the same key enrolled in Solidity with `enroll` used 14,520,888 gas (issue #2). [circuit/README.md](circuit/README.md) says what the proof covers and what proving needs.
 
 ## Rebuilding needs Xcode 27.2, and signing a copy needs a paid Apple developer account
 

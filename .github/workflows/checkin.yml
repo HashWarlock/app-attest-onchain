@@ -60,7 +60,7 @@ jobs:
           gh issue close "$N" -R "$GITHUB_REPOSITORY" --reason "not planned"
   pages:
     needs: checkin
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.checkin.result == 'success') }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
