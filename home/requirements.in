@@ -1,0 +1,6 @@
+cbor2
+eth-abi
+eth-utils
+eth-hash[pycryptodome]
+cryptography
+pytest

@@ -1,0 +1,296 @@
+{
+  "meta": {
+    "id": "apple-private-compute",
+    "status": "prototype",
+    "lastGenerated": "2026-12-17T18:49:28.547Z",
+    "sources": [
+      "https://github.com/safehivemind/app-attest-onchain/tree/302563a8f484def7b3bee967fb2a838d16608bbd",
+      "Hashstack f005d8bb2f331561d0a15433903f7bc80e885e02"
+    ],
+    "digest": "sha256:27260ba5fdedf5f9e9a206177c27baed7aaa801f330244a45e7710522a632cb9"
+  },
+  "identity": {
+    "name": "Apple private compute lab",
+    "aliases": [
+      "app-attest-onchain",
+      "CheckIn"
+    ],
+    "description": "Rebuild CheckIn and verify Apple App Attest evidence locally before designing a private compute worker.",
+    "source": "manual"
+  },
+  "classification": {
+    "portfolio": "Home lab",
+    "productFamily": "Private compute",
+    "productTopic": "Apple silicon app attestation",
+    "tier": "Experimental",
+    "lifecycle": "Prototype",
+    "sourcing": "Open source",
+    "vendor": ""
+  },
+  "people": {
+    "productOwner": {
+      "id": "",
+      "name": "",
+      "source": "GitHub"
+    },
+    "technicalOwner": {
+      "id": "",
+      "name": "",
+      "source": "GitHub"
+    },
+    "supportTeam": {
+      "id": "",
+      "name": "",
+      "source": "GitHub"
+    }
+  },
+  "components": [
+    {
+      "name": "CheckIn",
+      "kind": "macOS app",
+      "repoUrl": "https://github.com/safehivemind/app-attest-onchain",
+      "description": "App.swift signs the check-in and launch key.",
+      "language": "Swift",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "manual"
+    },
+    {
+      "name": "Registry and verifier",
+      "kind": "EVM contracts",
+      "repoUrl": "https://github.com/safehivemind/app-attest-onchain",
+      "description": "contracts/src admits copies and checks assertion evidence.",
+      "language": "Solidity",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "manual"
+    },
+    {
+      "name": "Leaf circuit",
+      "kind": "Proof system",
+      "repoUrl": "https://github.com/safehivemind/app-attest-onchain",
+      "description": "circuit/ proves enrollment checks for the public relay.",
+      "language": "Noir",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "manual"
+    },
+    {
+      "name": "Home lab",
+      "kind": "Test harness",
+      "repoUrl": "https://github.com/safehivemind/app-attest-onchain",
+      "description": "home/lab.py selects local tests, rebuild, online capture or offline verification.",
+      "language": "Python",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "manual"
+    }
+  ],
+  "documents": {
+    "sad": "docs/SAD.md",
+    "tad": "docs/TAD.md",
+    "networkDiagram": "docs/network.mmd",
+    "other": [
+      "docs/home.md",
+      "docs/threat-model.md",
+      "docs/build-rule.md"
+    ]
+  },
+  "apis": {
+    "exposes": [],
+    "consumes": [
+      {
+        "name": "Deployment",
+        "protocol": "HTTPS GET",
+        "contract": "docs/TAD.md",
+        "description": "Fetch the chain, check-in address and verifier before signing."
+      },
+      {
+        "name": "App Attest",
+        "protocol": "DeviceCheck",
+        "contract": "docs/evidence.md",
+        "description": "Attest the app key and sign two assertions."
+      },
+      {
+        "name": "Enrollment status",
+        "protocol": "JSON-RPC eth_call",
+        "contract": "docs/threat-model.md",
+        "description": "Query keys(bytes32) with the cached key ID at sepolia.base.org."
+      }
+    ]
+  },
+  "mcps": {
+    "exposes": [],
+    "consumes": []
+  },
+  "integrations": [
+    {
+      "source": "apple-private-compute",
+      "target": "GitHub raw main",
+      "targetId": "github-raw",
+      "via": "Deployment",
+      "direction": "outbound",
+      "purpose": "Fetch the chain, check-in address and verifier before signing."
+    },
+    {
+      "source": "apple-private-compute",
+      "target": "Apple",
+      "targetId": "apple",
+      "via": "App Attest",
+      "direction": "outbound",
+      "purpose": "Attest the app key and sign two assertions."
+    },
+    {
+      "source": "apple-private-compute",
+      "target": "Base Sepolia",
+      "targetId": "base-sepolia",
+      "via": "Enrollment status",
+      "direction": "outbound",
+      "purpose": "Query keys(bytes32) with the cached key ID at sepolia.base.org."
+    }
+  ],
+  "decisions": {
+    "location": "docs/decisions",
+    "count": 2,
+    "examples": [
+      "docs/decisions/ADR-0001-local-verification.md",
+      "docs/decisions/ADR-0002-worker-admission.md"
+    ]
+  },
+  "approver": {
+    "id": "",
+    "name": "",
+    "source": "GitHub"
+  },
+  "stack": "catalog",
+  "traits": [
+    "persistent"
+  ],
+  "technology": [
+    {
+      "name": "Swift source",
+      "version": "302563a",
+      "pinFile": "App.swift",
+      "pinHash": "sha256:ee3cd5434dc6c4d4617f9b3b4a929074fc0f32ed0ffdcc47e19f390e32521faf"
+    },
+    {
+      "name": "Xcode",
+      "version": "27.2",
+      "pinFile": "compile.sh",
+      "pinHash": "sha256:8b81a9c742d6afbf3200708358bc384bc9e08d32740f0ce40cb4d3b7adcf0564"
+    },
+    {
+      "name": "Notarized CheckIn",
+      "version": "v6",
+      "pinFile": "release/CheckIn-macos-arm64.zip",
+      "pinHash": "sha256:4b8edbbc34dee7989b001a6d833ca357e43096da1577dc64b32728f4bc00f213"
+    },
+    {
+      "name": "Approved executable",
+      "version": "v6",
+      "pinFile": "release/approved-checkin",
+      "pinHash": "sha256:182797c8e0bd4c0dae9799d64ba8a1c1e04a26b8404321c33c4436e4cff8ea02"
+    },
+    {
+      "name": "Base Sepolia snapshot",
+      "version": "302563a",
+      "pinFile": "contracts/deployments/base-sepolia.json",
+      "pinHash": "sha256:c71d306911d579e8ca8830fd819dfe4bd439923717ccf757386c1c64448eaf23"
+    },
+    {
+      "name": "Foundry",
+      "version": "1.11.0",
+      "pinFile": "home/toolchain.py",
+      "pinHash": "sha256:65c6ac8d9e882fb13fa688bb84931bae6fa994cc76bb792750398b96d433efef"
+    },
+    {
+      "name": "Solidity",
+      "version": "0.8.21",
+      "pinFile": "contracts/foundry.toml",
+      "pinHash": "sha256:1d03f57d99883dc6b87c9f55db1df32bce24167bc0bad0ddac024bc57610e40b"
+    },
+    {
+      "name": "Python packages",
+      "version": "CPython 3.12",
+      "pinFile": "home/requirements.lock",
+      "pinHash": "sha256:01a29fbc15825dff3899208c0ec0048459cda04f2394658daf52639e67a4e559"
+    },
+    {
+      "name": "v5-capture",
+      "version": "v5",
+      "pinFile": "contracts/test/fixtures/v5-capture.json",
+      "pinHash": "sha256:3943184002870a93714a9f02324685ccfd1bbce04e6b595ab12bb5493edc4541"
+    },
+    {
+      "name": "v5-dev",
+      "version": "v5",
+      "pinFile": "contracts/test/fixtures/v5-dev.json",
+      "pinHash": "sha256:0c55b7a1c5ba8815e347f3afc0c0011e1ea44ce4473463452873d58fd50c3b1d"
+    },
+    {
+      "name": "v5-notarized",
+      "version": "v5",
+      "pinFile": "contracts/test/fixtures/v5-notarized.json",
+      "pinHash": "sha256:43512bd1437d5e23132bb27c846cac02beee232c0568b941509d2dc38041df5b"
+    },
+    {
+      "name": "v6-dev",
+      "version": "v6",
+      "pinFile": "contracts/test/fixtures/v6-dev.json",
+      "pinHash": "sha256:ab3285ba468afd7aba9e557da720ca0de436d22162581a70ddd302e6b62e56f2"
+    },
+    {
+      "name": "v6-notarized",
+      "version": "v6",
+      "pinFile": "contracts/test/fixtures/v6-notarized.json",
+      "pinHash": "sha256:a7c2adcb24eab125156a3b27c9928ac6f7c80128f808154304f3084a54f58a5e"
+    },
+    {
+      "name": "python",
+      "version": "3.12.14",
+      "pinFile": "mise.toml",
+      "pinHash": "sha256:339ef9c8c2b6a873e01c2325aa901c5a754eccb8debf2df4334d67143765a5b8"
+    }
+  ],
+  "hosting": {
+    "type": "Single-user workstation",
+    "environments": [
+      "Apple silicon macOS 27",
+      "Linux x86_64 fixtures"
+    ]
+  },
+  "dataObjects": [
+    {
+      "name": "Enrollment",
+      "description": "App Attest key ID, leaf certificate, authData and client data in Application Support.",
+      "classification": "Linkable device evidence",
+      "retention": "Persists per bundle ID until replacement or user cleanup."
+    },
+    {
+      "name": "Capture",
+      "description": "Signed check-in, ECID-derived device hash, chip metadata, member proof and enrollment.",
+      "classification": "Sensitive and transferable",
+      "retention": "Temporary during attest, discarded on normal exit. A file passed to verify remains with the caller."
+    },
+    {
+      "name": "Launch key",
+      "description": "P-256 private key in the CheckIn process.",
+      "classification": "Secret",
+      "retention": "One app process, never persisted by CheckIn."
+    },
+    {
+      "name": "Fixtures",
+      "description": "Published captures, proof bytes and simulated Anvil state.",
+      "classification": "Public test inputs",
+      "retention": "Tracked fixtures retained with source. Anvil memory ends at process exit."
+    }
+  ],
+  "quality": {
+    "missingMustFields": [],
+    "warnings": []
+  }
+}

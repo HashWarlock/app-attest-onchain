@@ -8,3 +8,9 @@ local-data/
 contracts/deployments/anvil.json
 circuit/target/
 circuit/leaf/Prover.toml
+
+# Home verification stack
+/.home/
+/.hashstack/
+/blob.txt
+/contracts/test/fixtures/private.bin

@@ -32,10 +32,12 @@ LIVE_ASSERTION = cbor2.dumps({"signature": encode_dss_signature(r, s), "authenti
 
 @pytest.fixture(scope="module")
 def d():
-    anvil = subprocess.Popen(["anvil", "--port", "18547", "--timestamp", str(LIVE["at"]), "--disable-code-size-limit", "--gas-limit", "100000000", "--hardfork", "osaka"],
+    anvil = subprocess.Popen(["anvil", "--host", "127.0.0.1", "--port", "18547", "--timestamp", str(LIVE["at"]), "--disable-code-size-limit", "--gas-limit", "100000000", "--hardfork", "osaka"],
                              stdout=subprocess.DEVNULL)
     try:
         time.sleep(1.5)
+        if anvil.poll() is not None:
+            pytest.fail("Anvil did not start. Check that 127.0.0.1:18547 is free.")
         c = ROOT / "contracts"
         # Base has the P-256 precompile (RIP-7212) at 0x100; anvil gets the same verifier the forge tests etch there.
         code = subprocess.run(["forge", "inspect", "P256Verifier", "deployedBytecode"], cwd=c, check=True, capture_output=True, text=True).stdout.strip()
@@ -50,6 +52,7 @@ def d():
         yield json.loads((c / "deployments/anvil.json").read_text())
     finally:
         anvil.terminate()
+        anvil.wait(timeout=10)
 
 
 ZERO = "0x" + "00" * 20

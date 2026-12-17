@@ -1,0 +1,40 @@
+{
+  "philosophy": [
+    "Reproduce the approved executable and verify each assertion before relying on the identity of a program.",
+    "Keep home tests independent of public relays and separate hardware evidence from workload confidentiality."
+  ],
+  "apply": ["provenance", "build-equivalence", "checkin-domain", "member-key", "private-by-default", "compute-boundary"],
+  "rules": {
+    "provenance": {
+      "statement": "Pin the upstream revision, compiler recipe, releases and tool inputs. Rebuild twice at the compile.sh path and require compare.py to match.",
+      "requires": ["meta.sources", "identity.description", "components", "components.*.repoUrl", "technology", "technology.*.pinFile", "technology.*.pinHash"]
+    },
+    "build-equivalence": {
+      "statement": "CDRegistry permits signer identity changes within fixed code, masked page zero, header, DER entitlement shape and resource templates. Require registered RP ID, CDHash and active build on assertions.",
+      "requires": ["documents.tad", "documents.other"]
+    },
+    "checkin-domain": {
+      "statement": "Verify the Apple chain and signed context including chain, contract, recipient, chip, chip ID, device and graffiti. Reject replay, changed fields and non-increasing counters. Test keys stay on Anvil.",
+      "requires": ["apis.consumes", "apis.consumes.*.contract"]
+    },
+    "member-key": {
+      "statement": "Only the attested per-launch P-256 key can represent a process. Never treat the App ID key or a recorded member assertion as a live confidential channel.",
+      "requires": ["documents.sad", "dataObjects"]
+    },
+    "private-by-default": {
+      "statement": "Run fixtures on loopback without a real wallet. Make online capture explicit, use --out, keep evidence temporary and never send it to IssueOps or a public chain.",
+      "requires": ["hosting.type", "hosting.environments", "documents.networkDiagram", "integrations", "integrations.*.purpose"]
+    },
+    "compute-boundary": {
+      "statement": "CheckIn measures the approved app. A new worker, workload manifest, fresh challenge, key confirmation and separate approval are required before admitting a private job.",
+      "requires": ["decisions.location", "documents.sad"]
+    },
+    "data-classification": {
+      "statement": "Classify the ECID-derived device hash, key ID and signed evidence as linkable. Record local lifetime and avoid backups or publishing.",
+      "requires": ["dataObjects", "dataObjects.*.classification", "dataObjects.*.retention"]
+    }
+  },
+  "traits": {
+    "persistent": {"description": "CheckIn caches enrollment per bundle ID.", "rules": ["data-classification"]}
+  }
+}

@@ -1,0 +1,22 @@
+[tools]
+python = "3.12.14"
+
+[tasks.setup]
+description = "Fetch verified dependencies for the home lab"
+run = "python3 home/lab.py setup"
+
+[tasks.test]
+description = "Run local fixtures and compare release artifacts"
+run = "python3 home/lab.py test"
+
+[tasks.rebuild]
+description = "Compile twice with Xcode and compare with the release"
+run = "python3 home/lab.py rebuild"
+
+[tasks.attest]
+description = "Online Mac capture with local verification and temporary storage"
+run = "python3 home/lab.py attest"
+
+[tasks.catalog]
+description = "Check the Hashstack catalog and build the local index"
+run = "hashstack check && hashstack sync"

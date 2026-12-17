@@ -6,6 +6,10 @@ App Attest ordinarily names an app by its App ID, the signing team's ID followed
 
 <img src="docs/how-it-works.svg" width="100%" alt="One public build is approved in the registry, any developer registers a re-signed copy, and a Mac running a copy checks in on Base Sepolia with a key that Apple attests together with the copy's CDHash.">
 
+## Test at home without posting evidence
+
+Follow the [Mac home lab](docs/home.md) to run local fixtures, reproduce the release and optionally verify an Apple silicon capture in a disposable EVM. The hardware step contacts external services. The [Hashstack rule map](docs/TAD.md) links the checks to their implementation and explains the limits of using this app for private compute.
+
 ## The notarized app checks in a Mac through a GitHub issue
 
 The app runs on an Apple-silicon Mac on macOS 27 with Full Security.

@@ -1,0 +1,15 @@
+flowchart LR
+    subgraph Home["Home Mac"]
+        Source["Pinned source"] -->|Xcode| Compare["Compare code pages"]
+        Zip["Pinned notarized ZIP"] --> Compare
+        Tests["Public fixtures"] --> Forge["Local Forge EVM"]
+        Tests --> Anvil["Anvil 127.0.0.1:18547"]
+        Zip -->|opt-in only| App["CheckIn via open"]
+        App -->|--out| Temp["Temporary capture"]
+        App --> Cache["Local enrollment cache"]
+        Temp -->|verify and discard| Forge
+    end
+    Setup["Setup"] -->|downloads| Tools["Python, PyPI, GitHub releases, Solidity"]
+    App -->|key attestation| Apple["Apple"]
+    App -->|deployment GET| GitHub["GitHub raw main"]
+    App -->|cached key ID lookup| RPC["Base Sepolia RPC"]
