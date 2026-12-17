@@ -3,7 +3,7 @@
   <desc id="desc">The App Attest evidence of one capture. Apple’s root signs CA 1, endorsed on chain, which signs a 3-day leaf certificate. The leaf carries the P-256 key and a nonce, the hash of authData and the client data hash. authData carries the App ID hash, the key id, the key and the CDHash; every assertion carries the CDHash again. The CDHash is the SHA-256 of the CodeDirectory, whose header, special-slot hashes and code-page hashes the registry pins, templates or leaves free.</desc>
   <rect width="1200" height="1015" fill="white" />
   <text x="40" y="50" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="24" font-weight="650">Apple’s certificate binds authData, whose CDHash fixes the CodeDirectory</text>
-  <text x="40" y="80" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="17">One capture: the notarized v5 CheckIn.app on the Mac mini, key 4695a024…, 15 Dec 2026</text>
+  <text x="40" y="80" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#596b73" font-size="17">What a contract checks in App Attest evidence, from Apple’s root to the code pages</text>
   <text x="40" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20" font-weight="650">Certificate chain</text>
   <text x="345" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20" font-weight="650">authData and assertion</text>
   <text x="640" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" fill="#293940" font-size="20" font-weight="650">CDHash and header</text>
