@@ -16,7 +16,7 @@ Apple's assertion signs this hash together with authenticator data that carries 
 
 ## A user needs no wallet, and no key is made for one
 
-A check-in with `to` = 0 records the Mac and its graffiti in a `CheckIn` event and mints nothing. Neither the app nor the relay creates a wallet key for the user; the only key in the flow is the app's App Attest key, which lives in the Secure Enclave, can sign only through `DCAppAttestService`, and holds nothing on chain. The first check-in from that Mac that names a nonzero `to` mints the Mac's token to it, with the graffiti of that check-in. Later check-ins naming an address are recorded and mint nothing.
+A check-in with `to` = 0 records the Mac and its graffiti in a `CheckIn` event and in the contract, whose `tokenURI` draws the Mac's image from them, and mints nothing. Neither the app nor the relay creates a wallet key for the user; the only key in the flow is the app's App Attest key, which lives in the Secure Enclave, can sign only through `DCAppAttestService`, and holds nothing on chain. The first check-in from that Mac that names a nonzero `to` mints the Mac's token to it, with the graffiti of that check-in. Later check-ins naming an address are recorded and mint nothing.
 
 So the right to claim a Mac's token belongs to whoever can run a copy of the approved build on that Mac, until someone does. A Mac sold before its owner claims carries the unclaimed token with it, and anyone with a login on the Mac can claim first. That is the identity the token stands for: a chip running the approved code, not a person.
 

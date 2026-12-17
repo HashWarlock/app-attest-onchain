@@ -64,6 +64,33 @@ contract MacCheckInTest is Test {
         g.checkIn(address(0), CHIP, CHIP_ID, MAC, "hello from the mini", pf);
         assertEq(g.owners(uint256(MAC)), address(0));
         assertEq(g.checkInCount(), 1);
+        assertTrue(contains(bytes(g.tokenURI(uint256(MAC))), '"value":"hello from the mini"'));
+        vm.expectRevert("no token");
+        g.ownerOf(uint256(MAC));
+    }
+
+    function test_tokenURINeedsACheckIn() public {
+        vm.expectRevert("no check-in");
+        g.tokenURI(uint256(MAC));
+    }
+
+    /// Unclaimed, the latest check-in's app and graffiti are drawn; the claim mints them and freezes them.
+    function test_latestUntilClaimedThenFrozen() public {
+        check(address(0), "one", APP);
+        check(address(0), "two", RESIGNED);
+        uint256 id = uint256(MAC);
+        assertEq(g.graffitiOf(id), "two");
+        (,,, bytes32 cdhash) = g.info(id);
+        assertEq(cdhash, RESIGNED);
+        check(alice, "claim", APP);
+        check(mallory, "later", RESIGNED);
+        check(address(0), "later", RESIGNED);
+        assertEq(g.ownerOf(id), alice);
+        assertEq(g.balanceOf(mallory), 0);
+        assertEq(g.graffitiOf(id), "claim");
+        (,,, cdhash) = g.info(id);
+        assertEq(cdhash, APP);
+        assertTrue(contains(bytes(g.tokenURI(id)), '"value":"claim"'));
     }
 
     function test_tagThenClaimLater() public {

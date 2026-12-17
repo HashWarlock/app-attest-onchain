@@ -16,8 +16,9 @@ interface IAttestVerifier {
 /// A check-in list of Apple chips, each with at most one non-transferable token. The approved app reads the chip's
 /// model, its chip-id and its ECID (unique-chip-id) from macOS and signs one message with its App Attest key, sending
 /// only device = sha256(DEVICE_DOMAIN || this || ECID): optional graffiti (up to 64 bytes) and an optional address.
-/// Every check-in emits CheckIn; the first one that names an address mints that device's token to it, with its
-/// graffiti. The verifier checks Apple's signature and the assertion counter (so a proof is used once); this contract
+/// Every check-in emits CheckIn. Until the device is claimed, each check-in stores its chip, app and graffiti, so
+/// tokenURI draws the device's image from its first check-in; the first check-in that names an address claims it,
+/// minting the token to that address, after which the stored chip, app and graffiti no longer change. The verifier checks Apple's signature and the assertion counter (so a proof is used once); this contract
 /// requires the signing copy's CDHash to be registered under `build`, whoever signed that copy, and `build` not to
 /// have been revoked by the registry's owner. Deploy the verifier (AppleAttestAnyBuildV1) with registry = this
 /// contract's address.
@@ -47,8 +48,8 @@ contract MacCheckIn {
         return sha256(abi.encodePacked(CHECKIN, block.chainid, address(this), to, chip, chipId, device, graffiti));
     }
 
-    /// Token id = device, so one chip holds one token however many App Attest keys it makes. A check-in naming an
-    /// address for a device that already has a token mints nothing.
+    /// Token id = device, so one chip holds one token however many App Attest keys it makes. A check-in for a
+    /// claimed device stores and mints nothing.
     function checkIn(address to, bytes32 chip, uint32 chipId, bytes32 device, string calldata graffiti, bytes calldata proof) external {
         require(bytes(graffiti).length <= 64, "graffiti");
         (, bytes32 cdhash,,,) = attest.assertionEvidence(attest.verify(checkinContext(to, chip, chipId, device, graffiti), proof));
@@ -56,10 +57,11 @@ contract MacCheckIn {
         emit CheckIn(device, to, chip, chipId, cdhash, graffiti);
         checkInBlocks.push(block.number);
         uint256 id = uint256(device);
-        if (to == address(0) || owners[id] != address(0)) return;
-        owners[id] = to;
+        if (owners[id] != address(0)) return;
         info[id] = Info(chip, chipId, device, cdhash);
         graffitiOf[id] = graffiti;
+        if (to == address(0)) return;
+        owners[id] = to;
         balanceOf[to]++;
         emit Transfer(address(0), to, id);
     }
@@ -72,9 +74,10 @@ contract MacCheckIn {
         require((o = owners[id]) != address(0), "no token");
     }
 
+    /// Any device that has checked in, claimed or not.
     function tokenURI(uint256 id) external view returns (string memory) {
-        ownerOf(id);
         Info memory i = info[id];
+        require(i.cdhash != 0, "no check-in");
         string memory chip = clean(abi.encodePacked(i.chip), false);
         string memory g = clean(bytes(graffitiOf[id]), true);
         bytes memory json = abi.encodePacked('{"name":"Attested Mac: ', chip, '","description":"One per Apple chip. The approved app read the chip from macOS and signed it with an App Attest key; Apple, the code rule and the one-per-chip rule are checked on chain.","attributes":[{"trait_type":"Chip","value":"',

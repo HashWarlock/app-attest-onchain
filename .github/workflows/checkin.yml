@@ -1,10 +1,11 @@
 # A check-in issue: prove a new key's attestation with the leaf circuit (a step without the relayer key), then
 # simulate and send enrollLeafProof (new keys only) and checkIn from the relayer key,
-# comment the transactions, close the issue, and rebuild the check-in page from chain events.
+# comment the transactions, close the issue, and rebuild the check-in page from chain events (also run by hand: page only).
 name: check-in
 on:
   issues:
     types: [opened]
+  workflow_dispatch:
 permissions:
   contents: read
   issues: write
@@ -59,6 +60,7 @@ jobs:
           gh issue close "$N" -R "$GITHUB_REPOSITORY" --reason "not planned"
   pages:
     needs: checkin
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

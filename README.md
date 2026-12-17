@@ -50,11 +50,11 @@ python3 tools/blob.py blob.txt 0xb4fb420570c9ae811939c8953a785ed10beeca40453a894
 
 This prints the calldata for `cast send`: `enroll` goes to the verifier and `checkIn` to `MacCheckIn`. `enroll` checks Apple's certificates in Solidity; to enroll with a proof instead, run `circuit/prove.sh` on `blob.leaf_input(...)` and send `blob.enroll_leaf_proof(...)`, as `tools/issueops.py` does.
 
-## A check-in with an address mints one non-transferable token per chip
+## Every chip that checks in gets a token image, and its first check-in with an address mints its one token
 
 <img src="docs/token-example.svg" width="160" align="right" alt="A chip die with some cores lit, labelled Apple M4 Pro">
 
-The first check-in that names an address mints the token to it; later ones for the same chip mint nothing. The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS and the graffiti of the minting check-in printed under it. The image keeps only letters, digits, spaces and plain punctuation; the event and the check-in page carry the graffiti as signed. Shown is the Mac mini's token from issue #5. Blockscout shows the image ([that token](https://base-sepolia.blockscout.com/token/0xEa8EF2a4F6d8901B0d0404cF4f4179d203640682/instance/81753473834469629717406114286749412378479804700231818833753914473816966533160)); BaseScan's Base Sepolia site lists the name and attributes but shows no NFT images, in any metadata format.
+Until a chip's token is minted, each of its check-ins stores the chip, the app's CDHash and the graffiti, so `tokenURI` draws the chip's image from its first check-in, with or without an address. The first check-in that names an address mints the token to it, and from then on the stored values no longer change; later check-ins for the same chip are recorded and mint nothing. The token ID is the device hash, so one chip holds one token however many App Attest keys it makes. `MacCheckIn.tokenURI` draws the art on chain: a chip die whose lit cores come from the device hash, with the chip name the app read from macOS and the stored graffiti printed under it. The image keeps only letters, digits, spaces and plain punctuation; the event and the check-in page carry the graffiti as signed. Shown is the Mac mini's token from issue #5, on the earlier deployment. Blockscout shows the image ([that token](https://base-sepolia.blockscout.com/token/0xEa8EF2a4F6d8901B0d0404cF4f4179d203640682/instance/81753473834469629717406114286749412378479804700231818833753914473816966533160)); BaseScan's Base Sepolia site lists the name and attributes but shows no NFT images, in any metadata format.
 
 <br clear="right">
 
@@ -79,7 +79,7 @@ The first check-in that names an address mints the token to it; later ones for t
 
 ## The contracts are deployed on Base Sepolia
 
-The registry was deployed on 13 Dec 2026. On 16 Dec 2026 the build was approved in it and the verifier and `MacCheckIn` were deployed. Approved build: the Apple Development copy of `release/approved-checkin`, CDHash `0x0003cec8fd1226217995fe649e6858f29d6b0ad286663e27f2a2b5d8205d9a2e`, build id `0x3d335d81c85bb3f0f657f7388326af9ad46bc8f321cafaf277b30045f616bd39`. The notarized Developer ID copy in `release/` (CDHash `0x6ca9a2b1489cb4ec22dcef7c91c08157578c383111abfae637a5872e7cc8e501`, ticket stapled) is registered as a copy of it. Both were built on a Mac mini (M4 Pro) with Xcode 27.2. The app and the Action read the registry, verifier and `MacCheckIn` addresses from [`contracts/deployments/base-sepolia.json`](contracts/deployments/base-sepolia.json).
+The registry was deployed on 13 Dec 2026. On 16 Dec 2026 the build was approved in it and the verifier and `MacCheckIn` were deployed, then deployed again the same day so that a check-in without an address stores the chip's image. Approved build: the Apple Development copy of `release/approved-checkin`, CDHash `0x0003cec8fd1226217995fe649e6858f29d6b0ad286663e27f2a2b5d8205d9a2e`, build id `0x3d335d81c85bb3f0f657f7388326af9ad46bc8f321cafaf277b30045f616bd39`. The notarized Developer ID copy in `release/` (CDHash `0x6ca9a2b1489cb4ec22dcef7c91c08157578c383111abfae637a5872e7cc8e501`, ticket stapled) is registered as a copy of it. Both were built on a Mac mini (M4 Pro) with Xcode 27.2. The app and the Action read the registry, verifier and `MacCheckIn` addresses from [`contracts/deployments/base-sepolia.json`](contracts/deployments/base-sepolia.json).
 
 | Contract or step | Address | Tx |
 |---|---|---|
@@ -87,10 +87,10 @@ The registry was deployed on 13 Dec 2026. On 16 Dec 2026 the build was approved 
 | `setBuild` (approved build) | | `0x38381238f54f9f316a97cf80da234d8861c8639386adf2f1b63e64283ba34020` |
 | `registerBuild` (approved copy) | | `0x77b9a3d512d5df30eca84dd187d8850c6a64e461bcda7e3cf31489ad79402f75` |
 | `registerBuild` (notarized copy) | | `0xfae752caf00165998561a6628ddb2594543aa28ee24bea2c688e1aca85f6fd57` |
-| AppleAttestAnyBuildV1 (`registry` = MacCheckIn, leaf verifier = HonkVerifier) | `0x5B05bb533f7f6cDC15195D83e589C00A6EAD9144` | `0xfa8dc29726db6b137b1d58267e056d2a433422e99adf1ae07d0a3cbfc1cb7d14` |
-| MacCheckIn | `0xEa8EF2a4F6d8901B0d0404cF4f4179d203640682` | `0xd1cf0c04c9372e47219a811778de42ba37e4d28a5907114719f3feb645917180` |
+| AppleAttestAnyBuildV1 (`registry` = MacCheckIn, leaf verifier = HonkVerifier) | `0x1eBc26566E4B45D4be542492a53085E988bccaCb` | `0xf93d789df6052e1ab08d1f5cc4c11049d3142f43d236b32a5d3d2061da8917c6` |
+| MacCheckIn | `0xf568E89EAC29dA670E1b9CFf3fdE313FfA4b00Ce` | `0x19ddc8e7b3b128d4bb948aa5de3795346c1a756214b6ad9aabbfbb69e41b75fc` |
 | HonkVerifier for the leaf circuit, deployed 21 Oct 2026 from dsmack and reused | `0x33c3B28E4E6cD8252aB109285ED63506cd0b4751` | `0x992979098ce9015495d721a17f3401c9db5b7e24786de228928bb0f2e0671d6a` |
 
 The verifier uses the existing AppleEndorsements `0xb3263f9B42F42d0F8cCABB7014b2EE189580dd81` and its endorsement of Apple's App Attestation CA 1 (`0xb4fb4205…8d90`). The Action's relayer is `0xD7dC459Efa83D24900f21cB1d69FD743Ba71eC4e`.
 
-An earlier deployment of the same build, no longer used, had a verifier that enrolled only in Solidity (verifier `0x6fC391830447bDFE7003620B354a5300b80f52b0`, MacCheckIn `0x81721697CA5a2084Fb2c1861f7b95CE251c7acA3`, issues #2 and #3).
+Two earlier deployments of the same build are no longer used. One stored a chip's image only when a check-in named an address (verifier `0x5B05bb533f7f6cDC15195D83e589C00A6EAD9144`, MacCheckIn `0xEa8EF2a4F6d8901B0d0404cF4f4179d203640682`, issues #4 and #5). The one before it had a verifier that enrolled only in Solidity (verifier `0x6fC391830447bDFE7003620B354a5300b80f52b0`, MacCheckIn `0x81721697CA5a2084Fb2c1861f7b95CE251c7acA3`, issues #2 and #3).

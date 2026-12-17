@@ -129,6 +129,9 @@ def test_tag_then_claim(d):
     assert set(run(d, make_blob(d, soft=k, graffiti="<b>gm</b>"))) == {"checkIn"}
     p = page(d)
     assert "&lt;b&gt;gm&lt;/b&gt;" in p and "<b>gm" not in p and "Apple M4 Pro" in p and "nft.invalid" not in p
+    assert '<img src="data:image/svg+xml;base64,' in p
+    with pytest.raises(RuntimeError, match="no token"):
+        issueops.cast("call", "--rpc-url", RPC, d["checkin"], "ownerOf(uint256)(address)", str(int.from_bytes(DEVICE, "big")))
     run(d, make_blob(d, soft=k, graffiti="mine", to=ALICE))
     assert issueops.cast("call", "--rpc-url", RPC, d["checkin"], "ownerOf(uint256)(address)", str(int.from_bytes(DEVICE, "big"))) == ALICE
     assert "https://nft.invalid/token/" in page(d)

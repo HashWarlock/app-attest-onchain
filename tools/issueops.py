@@ -74,15 +74,17 @@ def render(d, rpc, explorer, nft_explorer):
         to, chip, chip_id, cdhash, graffiti = decode(["address", "bytes32", "uint32", "bytes32", "string"], bytes.fromhex(l["data"][2:]))
         device, tx = l["topics"][1], l["transactionHash"]
         owner = view(d, rpc, "owners(uint256)(address)", str(int(device, 16)))
+        uri = decode(["string"], bytes.fromhex(cast("call", "--rpc-url", rpc, d["checkin"], "tokenURI(uint256)", str(int(device, 16)))[2:]))[0]
+        img = json.loads(uri.split(",", 1)[1])["image"]
         token = "" if int(owner, 16) == 0 else f'<a href="{nft_explorer}/token/{d["checkin"]}/instance/{int(device, 16)}">{owner[:8]}…</a>'
-        rows.append(f'<tr><td><code>{device[:10]}</code></td><td>{html.escape(chip.rstrip(bytes(1)).decode("ascii", "replace"))}</td>'
+        rows.append(f'<tr><td><img src="{img}" width="80" alt=""></td><td><code>{device[:10]}</code></td><td>{html.escape(chip.rstrip(bytes(1)).decode("ascii", "replace"))}</td>'
                     f'<td>{html.escape(graffiti)}</td><td>{token}</td><td><code>0x{cdhash.hex()[:8]}</code></td>'
                     f'<td><a href="{explorer}/tx/{tx}">{tx[:10]}</a></td></tr>')
     return ("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Attested Mac check-ins</title></head><body>"
             f"<h1>Macs that checked in through the attested app</h1><p>MacCheckIn contract <a href=\"{explorer}/address/{d['checkin']}\">{d['checkin']}</a>. "
             "Each row is a CheckIn event: an App Attest assertion from a copy of the approved build, checked on chain. "
-            "Device is a hash of the chip's unique ID; Token shows who holds that Mac's token, if it was claimed.</p>"
-            "<table><tr><th>Device</th><th>Chip</th><th>Graffiti</th><th>Token</th><th>App CDHash</th><th>Tx</th></tr>"
+            "Device is a hash of the chip's unique ID; Image is the Mac's token image from tokenURI, claimed or not; Token shows who holds the token, if it was claimed.</p>"
+            "<table><tr><th>Image</th><th>Device</th><th>Chip</th><th>Graffiti</th><th>Token</th><th>App CDHash</th><th>Tx</th></tr>"
             + "".join(reversed(rows)) + "</table></body></html>\n")
 
 
